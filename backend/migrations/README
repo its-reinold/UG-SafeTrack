@@ -1,0 +1,4 @@
+Alembic migration directory.
+
+No business tables or migrations are created in Stage 0. The logical schema is
+specified in docs/ERD.md and must be reviewed before the first migration.
