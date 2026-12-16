@@ -66,11 +66,24 @@ def scan_range(event_name: str, event_path: Path, cwd: Path) -> str:
     if event_name == "push":
         before, after = event.get("before"), str(event.get("after") or "")
         require_commit(after, "push after", cwd)
-        if before == ZERO:
-            return "--all"
-        require_commit(str(before or ""), "push before", cwd)
         if git(["rev-parse", "HEAD"], cwd) != after:
             raise PolicyError("Checked-out push commit differs from event after SHA.")
+        if before == ZERO:
+            return "--all"
+        if not isinstance(before, str) or not SHA.fullmatch(before):
+            print("NOTICE: push-before SHA is missing or malformed; falling back to a full-history scan.")
+            return "--all"
+        previous = subprocess.run(
+            ["git", "cat-file", "-e", f"{before}^{{commit}}"],
+            cwd=cwd,
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+            timeout=30,
+            check=False,
+        )
+        if previous.returncode != 0:
+            print("NOTICE: push-before commit is unavailable; falling back to a full-history scan.")
+            return "--all"
         return f"{before}..{after}"
     if event_name in {"workflow_dispatch", "schedule"}:
         require_commit(git(["rev-parse", "HEAD"], cwd), "checked-out HEAD", cwd)

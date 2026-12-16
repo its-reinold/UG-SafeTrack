@@ -79,12 +79,14 @@ def test_gitleaks() -> None:
         require(canary not in history_output, "Historical scan output exposed the canary.")
 
         invalid = {
-            "before": "f" * 40,
-            "after": git(repo, "rev-parse", "HEAD"),
+            "pull_request": {
+                "base": {"sha": "f" * 40},
+                "head": {"sha": git(repo, "rev-parse", "HEAD")},
+            }
         }
-        blocked = wrapper(repo, "push", invalid)
-        require(blocked.returncode == 2, "Missing non-zero push base did not fail closed.")
-        require("unavailable" in blocked.stderr.lower(), "Missing range was not safely explained.")
+        blocked = wrapper(repo, "pull_request", invalid)
+        require(blocked.returncode == 2, "Missing non-zero PR base did not fail closed.")
+        require("unavailable" in blocked.stderr.lower(), "Missing PR range was not safely explained.")
 
     now = datetime.now(timezone.utc)
     approved = {
@@ -99,7 +101,7 @@ def test_gitleaks() -> None:
     validate_exception(approved, now)
     require(matches("gitleaks", {"fingerprint": "fixture-fingerprint:exact"}, approved),
             "Exact fingerprint exception failed to match.")
-    require(not exception_matches("gitleaks", {"fingerprint": "fixture-fingerprint:adjacent"}, approved),
+    require(not matches("gitleaks", {"fingerprint": "fixture-fingerprint:adjacent"}, approved),
             "Exception incorrectly matched an adjacent fingerprint.")
     expired = dict(approved)
     expired["expires_at"] = (now - timedelta(seconds=1)).isoformat()
@@ -154,28 +156,35 @@ def test_pip_audit() -> None:
 def test_bandit() -> None:
     with tempfile.TemporaryDirectory(prefix="ugst-bandit-") as temp:
         directory = Path(temp)
-        unsafe = directory / "unsafe.py"
+        unsafe_directory = directory / "unsafe"
+        unsafe_directory.mkdir()
+        unsafe = unsafe_directory / "unsafe.py"
         unsafe.write_text(
-            "import subprocess\nsubprocess.Popen('echo synthetic', shell=True)\n",
+            "import subprocess\nsubprocess.Popen(['echo', 'synthetic'], shell=True)\n",
             encoding="utf-8"
         )
         bad_report = directory / "bad.json"
         bad = run(
-            [sys.executable, "-m", "bandit", "-r", str(unsafe),
+            [sys.executable, "-m", "bandit", "-r", str(unsafe_directory),
              "--severity-level", "medium", "--confidence-level", "medium",
              "-f", "json", "-o", str(bad_report)],
             directory
         )
         require(bad_report.is_file(), "Bandit did not create the unsafe fixture report.")
         findings = json.loads(bad_report.read_text(encoding="utf-8")).get("results", [])
-        require(bad.returncode == 1 and any(item.get("test_id") == "B602" for item in findings),
-                "Bandit did not detect expected B602 fixture.")
+        found_rules = sorted({item.get("test_id") for item in findings})
+        require(
+            bad.returncode == 1 and "B602" in found_rules,
+            f"Bandit did not detect expected B602 fixture (exit={bad.returncode}; rules={found_rules})."
+        )
 
-        clean = directory / "clean.py"
+        clean_directory = directory / "clean"
+        clean_directory.mkdir()
+        clean = clean_directory / "clean.py"
         clean.write_text("value = 1\nprint(value)\n", encoding="utf-8")
         clean_report = directory / "clean.json"
         good = run(
-            [sys.executable, "-m", "bandit", "-r", str(clean),
+            [sys.executable, "-m", "bandit", "-r", str(clean_directory),
              "--severity-level", "medium", "--confidence-level", "medium",
              "-f", "json", "-o", str(clean_report)],
             directory
