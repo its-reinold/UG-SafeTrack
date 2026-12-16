@@ -10,7 +10,7 @@ import tempfile
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any
-from common import PolicyError, exception_matches, validate_exception
+from common import PolicyError, matches, validate_exception
 
 ROOT = Path(__file__).resolve().parents[2]
 CONFIG = ROOT / ".gitleaks.toml"
@@ -97,7 +97,7 @@ def test_gitleaks() -> None:
         "expires_at": (now + timedelta(days=7)).isoformat(),
     }
     validate_exception(approved, now)
-    require(exception_matches("gitleaks", {"fingerprint": "fixture-fingerprint:exact"}, approved),
+    require(matches("gitleaks", {"fingerprint": "fixture-fingerprint:exact"}, approved),
             "Exact fingerprint exception failed to match.")
     require(not exception_matches("gitleaks", {"fingerprint": "fixture-fingerprint:adjacent"}, approved),
             "Exception incorrectly matched an adjacent fingerprint.")
