@@ -2,55 +2,87 @@
 
 **Implementation PR:** #5 — `feat: harden platform runtime and backend foundation`  
 **Implementation branch:** `feat/end-to-end-application-build`  
-**Implementation base SHA:** `c6c9546126a7983c063fea0cb1c6b981c7e1da76`  
 **Implementation head under test:** `074ac63f41bfd30e799a02c115af096cd2843ad5`  
+**QA PR:** #6 — `test: independently verify platform foundation 00.1`  
 **QA branch:** `test/qa-platform-foundation-00-1`  
+**QA commit under test:** `7a8d75fdfc6abca549bc9412c278d820bd6b371c`  
 **QA authority:** GPT 02 — independent verification
 
 ## 1. Scope and boundary
 
 This review is limited to Stage 00.1 platform runtime and backend infrastructure. The implementation diff introduces environment-backed settings, request-scoped SQLAlchemy sessions, health/readiness probes, error handling, request correlation, structured logging, and container hardening.
 
-Repository inspection at the target implementation head found no business ORM models, no business migration revision (the migrations versions directory remains empty), no authentication routes, no RBAC policy, and no personnel/access/tracking/incident business endpoints.
+Repository inspection at implementation head `074ac63f41bfd30e799a02c115af096cd2843ad5` found no business ORM models, no business migration revision (the migrations versions directory remains empty), no authentication routes, no RBAC policy, and no personnel/access/tracking/incident business endpoints.
 
 PR #3 remains the source of proposed Phase 01 architecture decisions. OD-01 through OD-09 and all cross-cutting contracts remain pending explicit Project Owner decisions. This QA review does not approve or implement them.
 
-## 2. Independent checks added
+## 2. Independent checks
 
-| Gate | Evidence created in this QA branch | Acceptance intent |
+| Gate | QA implementation | Current result |
 |---|---|---|
-| G01 | Ruff formatting and lint | Style/import/lint validation |
-| G02 | mypy | Strict type validation of implemented backend modules |
-| G03 | pytest unit/platform contract tests | Request ID isolation and log redaction contracts |
-| G04 | PostgreSQL 17 disposable service | Execute the full current test suite against real PostgreSQL |
-| G06 | Bandit, pip-audit, Gitleaks | Static source security, runtime dependency audit, full-history secret scan |
-| G07 | Docker Compose runtime smoke | Verify non-root process UID, loopback port publication, liveness, readiness, and cleanup |
+| G01 | Ruff formatting and lint | PASS |
+| G02 | mypy for `backend/app` | PASS |
+| Action pinning | 40-character full-SHA policy over the QA workflow | PASS — 15 action references |
+| G03 | pytest unit/platform contract regressions | FAIL — one credential-redaction regression; see QA-00-005 |
+| G04 | Full pytest suite on disposable PostgreSQL 17.12 | FAIL — same QA-00-005 regression; 13 other tests passed |
+| G06 | Bandit, pip-audit, Gitleaks | PASS — no known runtime dependency vulnerabilities reported; no leaks found |
+| G07 | Docker Compose config/build/runtime smoke | PASS — UID 999 non-root; backend and PostgreSQL ports on loopback; health/readiness pass; teardown pass |
+| G05 | Business Alembic migration validation | BLOCKED — no approved business migration exists |
+| G08 | Browser/API end-to-end workflows | BLOCKED — business API and frontend are not implemented |
 
-Every workflow job has an explicit timeout. Every third-party action reference is pinned to a full commit SHA and checked by `scripts/qa/check_actions_pinned.py`.
+Every independent QA workflow job has an explicit timeout, least-privilege `contents: read` permissions, full-SHA-pinned actions, and short-retention test/security/runtime artifacts. Gitleaks checks a full Git checkout.
 
-## 3. Current findings before CI
+## 3. Findings
 
 | Finding ID | Severity | Finding | Status |
 |---|---|---|---|
-| QA-00-001 | OPEN / MEDIUM | PR #5 workflow had no Bandit, pip-audit, or Gitleaks coverage; its green CI did not establish G06. | Addressed by independent QA workflow; pending actual CI result |
-| QA-00-002 | OPEN / LOW | PR #5 workflow jobs did not set explicit timeouts. | Addressed by independent QA workflow; pending actual CI result |
-| QA-00-003 | OPEN / MEDIUM | Platform exception handling emits an error envelope aligned with a PROPOSED cross-cutting API contract. It must remain infrastructure-only/provisional until owner approval. | Owner decision/documentation required; no business endpoint may rely on it |
-| QA-00-004 | INFORMATIONAL | Dockerfile and Compose now configure non-root execution and loopback-only host bindings. | Source verified; runtime assertion is added by this QA workflow |
+| QA-00-001 | MEDIUM | PR #5 workflow did not include Bandit, pip-audit, or Gitleaks, so its own green CI did not provide G06 evidence. | MITIGATED BY INDEPENDENT QA PR #6 — the separate G06 job passes; PR #5 workflow itself remains unchanged |
+| QA-00-002 | LOW | PR #5 workflow jobs did not set explicit timeouts. | MITIGATED BY INDEPENDENT QA PR #6 — explicit job timeouts are configured in the QA-owned workflow |
+| QA-00-003 | MEDIUM | Platform exception handling emits an error envelope aligned with a PROPOSED cross-cutting API contract. | OPEN — infrastructure-only behavior may remain provisional; owner approval required before business endpoints rely on it |
+| QA-00-004 | INFORMATIONAL | Dockerfile and Compose configure a non-root backend process and loopback-only host port publication. | VERIFIED — CI runtime asserted backend UID 999 and both 127.0.0.1 bindings |
+| QA-00-005 | MEDIUM | `JsonFormatter.format()` does not redact a standalone `access_token` value supplied through a LogRecord extra field because the field name is discarded before value-only sanitization. | OPEN — FAIL; implementation owner GPT 01 must fix; regression test is retained |
+
+### QA-00-005 — structured log access-token redaction
+
+**Affected implementation:** `backend/app/core/logging.py`, `JsonFormatter.format()`, line 83 at implementation head `074ac63f41bfd30e799a02c115af096cd2843ad5`.
+
+**CWE:** CWE-532 — Insertion of Sensitive Information into Log File.
+
+**Synthetic reproduction:** the independent test creates a LogRecord with an extra field `access_token="synthetic-access-token"`, formats it with `JsonFormatter`, and asserts that the synthetic value does not appear in the serialized JSON.
+
+**Expected:** the secret value is replaced with `[REDACTED]`.
+
+**Actual:** the synthetic access token remains in the JSON output. The database URL in the same test is masked by the URL text pattern, but this does not protect standalone token values.
+
+**Root cause:** `JsonFormatter.format()` loops over `record.__dict__` and calls `redact_sensitive_data(item)` on each extra value. `redact_sensitive_data()` applies `_SECRET_KEYS` only when it receives a Mapping containing the key. A standalone string loses the `access_token` field name before sanitization, so the key-based redaction rule cannot match it.
+
+**Reproduction result:** G03 reports `1 failed, 11 passed`; G04 reports `1 failed, 13 passed`. Both failures are this same deterministic regression test, not two distinct defects.
+
+**Required resolution:** GPT 01 must preserve the extra-field key when invoking the redactor, or otherwise make the JSON formatter apply key-aware redaction to each extra field. GPT 02 must rerun the unchanged regression test on the fixed implementation commit. GPT 02 has not modified production logging code.
 
 ## 4. Execution evidence
 
-This section is updated only after the independent workflow completes on the exact QA PR head. An implementation-agent CI run is recorded separately and is not substituted for GPT 02 evidence.
+**Implementation-agent evidence (separate from independent QA):**
+- Run #31: https://github.com/its-reinold/UG-SafeTrack/actions/runs/49711102650 — SUCCESS on implementation SHA `074ac63f41bfd30e799a02c115af096cd2843ad5`.
+- PostgreSQL 17.12: 11 implementation tests passed in 0.76 seconds.
+- Compose startup/readiness probes passed.
 
-- Implementation-agent run #31: https://github.com/its-reinold/UG-SafeTrack/actions/runs/49711102650 — SUCCESS on implementation SHA `074ac63f41bfd30e799a02c115af096cd2843ad5`.
-- Implementation-agent PostgreSQL evidence: PostgreSQL 17.12, 11 tests passed in 0.76 seconds.
-- Implementation-agent Compose evidence: `GET /health` and PostgreSQL-backed `GET /ready` returned the expected payloads.
-- GPT 02 workflow: PENDING.
-- GPT 02 tested commit: PENDING.
-- GPT 02 test counts and scan results: PENDING.
+**Independent GPT 02 evidence on QA commit `7a8d75fdfc6abca549bc9412c278d820bd6b371c`:**
+- Push run #32: https://github.com/its-reinold/UG-SafeTrack/actions/runs/49713282964 — FAILURE because G03 and G04 retain the failing QA-00-005 regression.
+- PR run #32: https://github.com/its-reinold/UG-SafeTrack/actions/runs/49713288707 — FAILURE for the same G03/G04 regression.
+- G01/G02: Ruff formatting and lint passed; mypy reported no issues in 10 source files; 15 full-SHA action references passed.
+- G03: 1 failed, 11 passed. The single failure is QA-00-005.
+- G04: PostgreSQL 17.12 service; 1 failed, 13 passed. The single failure is QA-00-005.
+- G06: Bandit passed; pip-audit reported no known vulnerabilities; Gitleaks reported no leaks.
+- G07: Docker Compose config/build/start/cleanup passed. The runtime script confirmed backend UID 999, backend binding `127.0.0.1:18080`, PostgreSQL binding `127.0.0.1:15432`, and expected `GET /health` and `GET /ready` responses.
 
-## 5. Explicit non-claims
+Both independent workflow events reproduce the same failing regression. This is an intentional red QA result, not a test skip or softened quality gate.
 
-A passing platform QA workflow does not accept Stage 01, business schema, migrations, authentication, RBAC, business event processing, simulator, frontend, or production release.
+The developer workstation Compose smoke remains NOT RUN. GitHub-hosted runner evidence does not establish the owner workstation runtime.
+
+## 5. Explicit non-claims and blockers
+
+A passing platform foundation subset does not accept Stage 01, business schema, migrations, authentication, RBAC, business event processing, simulator, frontend, or production release.
 
 The following remain BLOCKED pending explicit owner decisions and subsequent implementation:
 - OD-01 through OD-09.
@@ -59,5 +91,6 @@ The following remain BLOCKED pending explicit owner decisions and subsequent imp
 - Backend authentication and deny-by-default RBAC.
 - Access/tracking/incident services and PostgreSQL concurrency/idempotency/snapshot tests.
 - Simulator REST integration and browser E2E.
+- Full Stage 00.1 QA acceptance while QA-00-005 remains OPEN/FAIL.
 
 No real personnel, operational mine, RFID, or production data is used.
