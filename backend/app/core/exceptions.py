@@ -57,7 +57,9 @@ def _error_response(
     if details is not None:
         error["details"] = details
 
-    response_headers = {key: value for key, value in (headers or {}).items() if key.lower() != "x-request-id"}
+    response_headers = {
+        key: value for key, value in (headers or {}).items() if key.lower() != "x-request-id"
+    }
     if request_id is not None:
         response_headers["X-Request-ID"] = request_id
 
