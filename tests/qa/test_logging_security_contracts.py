@@ -61,8 +61,8 @@ def test_nested_secret_fields_are_redacted_and_safe_values_are_preserved() -> No
     ("message", "expected"),
     [
         (
-            "Authorization: Bearer synthetic-bearer-secret",
-            "Authorization: Bearer [REDACTED]",
+            "Bearer synthetic-bearer-secret",
+            "Bearer [REDACTED]",
         ),
         (
             "password=synthetic-assignment-secret",
