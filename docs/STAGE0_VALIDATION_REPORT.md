@@ -83,15 +83,17 @@ The governance pull request also triggered a separate successful CI run:
 
 The warning is a Starlette deprecation warning from the current FastAPI/Starlette test-client dependency combination: the installed Starlette test client reports that using httpx is deprecated and recommends httpx2. The test is passing, but the dependency compatibility should be reviewed in a dedicated tooling change; it is not silently treated as resolved.
 
-The CI evidence proves the single health test passed on that commit. It does not prove Docker runtime, database connectivity, or any unfinished business capability.
+The CI evidence above proves the baseline health test passed on the cited commit. It does not prove Docker runtime, database connectivity, or any unfinished business capability on `main`.
+
+A separate implementation branch, `feat/platform-readiness` (Draft PR #2), adds `GET /ready` and changes the CI job to start PostgreSQL 17.12. GitHub Actions run #4 completed successfully and its test step reported `3 passed in 0.50s` against that PostgreSQL service. This is evidence for the feature branch only; it is not merged into `main`. The latest test-typing and evidence-documentation follow-up commits were re-run locally (3 passed) with an ephemeral SQLite URL; that local run is not represented as PostgreSQL integration evidence.
 
 ## 5. Runtime and database qualification
 
-The Compose file defines PostgreSQL 17 and a FastAPI backend. PostgreSQL has a pg_isready health check and the backend waits for the database container health check before starting.
+The `main` Compose file defines PostgreSQL 17 and a FastAPI backend. PostgreSQL has a `pg_isready` health check and the backend waits for the database container health check before starting.
 
-The current GET /health endpoint is deliberately a process-liveness check. It returns {"status":"ok"} without querying PostgreSQL. A successful health response is therefore not evidence of database readiness.
+The current `main` `GET /health` endpoint is deliberately a process-liveness check. It returns `{"status":"ok"}` without querying PostgreSQL. A successful health response is therefore not evidence of database readiness.
 
-A later milestone must add a distinct readiness check and exercise actual database connectivity.
+Draft PR #2 adds a distinct `GET /ready` probe that executes a read-only `SELECT 1` and maps SQLAlchemy connection failures to HTTP 503 without exposing driver details. Its PostgreSQL-backed CI evidence is documented above. Full Docker Compose runtime on a developer workstation remains NOT RUN.
 
 ## 6. Security and configuration observations
 
@@ -120,4 +122,4 @@ Before Stage 0 can be treated as fully runtime-validated:
 
 The Stage 0 scaffold and its baseline pytest CI are present and the recorded remote workflow succeeded. Runtime validation of Docker/PostgreSQL remains outstanding. Business functionality has not started and must not be represented as complete.
 
-The next safe work is to stabilize repository governance, resolve OD-01 through OD-07 with explicit owner approval, and only then build the physical database schema and backend services.
+The next safe work is to stabilize repository governance, resolve OD-01 through OD-09 with explicit owner approval, and only then build the physical database schema and backend services.

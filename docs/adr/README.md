@@ -68,5 +68,7 @@ The following decisions remain open in the Stage 0 specification. No ADR is acce
 | OD-05 | Incident location granularity | Incident location schema/API |
 | OD-06 | Timestamp ingestion and timezone policy | Event ordering and temporal storage |
 | OD-07 | Audit retention and system actor policy | Audit schema and retention behavior |
+| OD-08 | Idempotency, replay protection, and canonical event ordering | Access/tracking ingestion contracts and duplicate/replay handling |
+| OD-09 | Incident snapshot point and isolation semantics | Incident creation transaction and snapshot consistency |
 
-The register must be updated only after explicit owner approval and creation of the corresponding ADR.
+All nine decisions remain open. The register must be updated only after explicit owner approval and creation of the corresponding ADR.

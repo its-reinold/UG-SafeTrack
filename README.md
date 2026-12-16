@@ -10,7 +10,9 @@ UG-SafeTrack is an independent software portfolio prototype for demonstrating pe
 
 **Current repository stage: Stage 0 — Foundation**
 
-The current implementation is intentionally limited to project documentation, a FastAPI application skeleton, a PostgreSQL/Docker Compose foundation, SQLAlchemy/Alembic scaffolding, one health-endpoint test, and a GitHub Actions test workflow.
+The `main` branch baseline is intentionally limited to project documentation, a FastAPI application skeleton with process-liveness `GET /health`, a PostgreSQL/Docker Compose foundation, SQLAlchemy/Alembic scaffolding, one health-endpoint test, and a GitHub Actions test workflow.
+
+A separate Draft PR #2 (`feat/platform-readiness`) proposes a database-backed `GET /ready` endpoint, PostgreSQL-backed CI, and three API tests. Its PostgreSQL 17.12 CI run passed, but the PR is not merged; do not treat those changes as part of `main` yet.
 
 The following capabilities are **planned and not yet implemented**: authentication, backend-enforced RBAC, business database tables and migrations, personnel/tag/site/zone/checkpoint management, access processing, tracking processing, incident workflows, audit services, simulator logic, frontend dashboard, reporting, and Packet Tracer artifacts.
 
@@ -116,7 +118,7 @@ The repository contains .env.example with disposable local-development values. C
 
 The Compose configuration requires POSTGRES_DB, POSTGRES_USER, POSTGRES_PASSWORD, and DATABASE_URL. APP_PORT controls the host port for the backend and defaults to 8000.
 
-The current GET /health endpoint checks process liveness only. It does **not** query PostgreSQL and must not be treated as a database-readiness check.
+On the current `main` baseline, `GET /health` checks process liveness only. It does **not** query PostgreSQL and must not be treated as a database-readiness check. The separate Draft PR #2 proposes `GET /ready` for that purpose.
 
 ## Run tests locally
 
@@ -138,7 +140,7 @@ Linux / macOS:
     python -m pip install -r requirements-dev.txt
     python -m pytest -q
 
-The current test suite contains one test for the GET /health response. It does not yet test database connectivity, business rules, authentication, authorization, migrations, or end-to-end workflows.
+The current `main` test suite contains one test for the `GET /health` response. It does not yet test business rules, authentication, authorization, migrations, or end-to-end workflows. Draft PR #2 adds three liveness/readiness tests, including a PostgreSQL-backed readiness test in CI; these are not yet part of `main`.
 
 ## Architecture and specifications
 

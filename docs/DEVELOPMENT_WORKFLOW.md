@@ -104,7 +104,7 @@ Access, tracking, and incident business rules belong in backend services, not in
 - Run Alembic drift checks when models and migrations are introduced.
 - Preserve historical access and tracking events; do not silently overwrite event history.
 - Use database constraints for invariants that can be expressed reliably at the database layer.
-- Do not create the first business schema until OD-01 through OD-07 have approved resolutions recorded in ADRs.
+- Do not create the first business schema until OD-01 through OD-09 have approved resolutions recorded in ADRs.
 
 ## 8. API and security policy
 
@@ -132,7 +132,7 @@ Apply gates as their corresponding components are implemented:
 | G5 | Business-rule tests for A01-A07, T01-T06, E01-E05 |
 | G6 | Authorization matrix tests for every protected endpoint |
 | G7 | Alembic upgrade/downgrade and drift validation |
-| G8 | Concurrency tests for access transitions and incident snapshots |
+| G8 | Concurrency, idempotency/replay, and incident snapshot-isolation tests |
 | G9 | Docker Compose build, startup, health, and readiness checks |
 | G10 | End-to-end tests across simulator, API, database, and frontend |
 

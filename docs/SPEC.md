@@ -160,5 +160,7 @@ Stage 0 is complete only when all applicable checks pass:
 | OD-05 | Incident location representation | Determines whether `incidents` references `zones` or a more general location entity/value |
 | OD-06 | Timestamp ingestion and timezone policy | Determines event ordering and incident snapshot consistency |
 | OD-07 | Audit retention and whether system-generated events may have a null actor | Determines `audit_logs` constraints and retention policy |
+| OD-08 | Idempotency, replay protection, and canonical event ordering | Defines safe retry semantics, duplicate/replayed event handling, and stable ordering for ingested access/tracking events |
+| OD-09 | Incident snapshot point and isolation semantics | Defines the exact logical point represented by an incident snapshot and the PostgreSQL transaction/isolation behavior required to keep it consistent |
 
-No value for these decisions is silently assumed by this specification.
+No value for these decisions is silently assumed by this specification. All nine decisions remain open until explicit Project Owner approval is recorded in an ADR.

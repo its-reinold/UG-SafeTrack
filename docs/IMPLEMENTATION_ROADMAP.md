@@ -20,7 +20,8 @@
 |---|---|---|---|
 | 00 | Existing repository foundation | — | Existing scaffold and baseline evidence inventoried |
 | 00.1 | Governance and documentation | 00 | README, workflow, roadmap, validation report, PR template reviewed |
-| 01 | Architecture and ADR finalization | 00.1 | OD-01..OD-07 and permission/API design decisions explicitly approved |
+| 00.2 | Platform runtime readiness | 00 | Independent liveness/readiness probes, PostgreSQL-backed CI, and local Compose smoke test evidenced |
+| 01 | Architecture and ADR finalization | 00.1, 00.2 | OD-01..OD-09 and permission/API design decisions explicitly approved |
 | 02 | Backend core and database | 01 | Models, initial migration, seed strategy, PostgreSQL integration tests pass |
 | 03 | Authentication, RBAC, and audit foundation | 02 | Auth flows, deny-by-default permissions, audit tests pass |
 | 04 | Master data | 02, 03 | Personnel, tags, sites, zones, checkpoints CRUD and constraints tested |
@@ -42,7 +43,9 @@ Milestones may be split into smaller pull requests where that makes review and r
 
 **Not implemented at this stage:** business ORM models, physical business tables, migrations, authentication, RBAC, access/tracking/incident business logic, frontend UI, and simulator behavior.
 
-**Outstanding validation:** Docker Compose runtime and PostgreSQL connectivity require a real execution on a machine with Docker Compose. The historical GitHub Actions run validates only the single health test.
+**Main-branch baseline:** the observed `main` commit contains the liveness-only `GET /health` endpoint and one health test. A separate Draft PR #2 adds `GET /ready` and PostgreSQL-backed CI; its CI run #4 passed 3 tests against PostgreSQL 17.12. The branch is not merged into `main`.
+
+**Outstanding validation:** Docker Compose full-stack startup on a developer workstation remains NOT RUN. Business models, migrations, authentication, RBAC, domain services, frontend, and simulator remain NOT IMPLEMENTED.
 
 ### Stage 00.1 — Governance and documentation
 
@@ -57,6 +60,12 @@ Deliverables:
 
 Exit gate: documentation is internally consistent, current test status is evidenced, and no unfinished feature is described as implemented.
 
+### Stage 00.2 — Platform runtime readiness
+
+**Status: IN PROGRESS / CONDITIONAL PASS.** The separate branch `feat/platform-readiness` (Draft PR #2) adds a database-backed `GET /ready`, preserves dependency-independent `GET /health`, makes the Compose backend health check use readiness, loopback-binds the local PostgreSQL port, and runs three tests against a PostgreSQL 17.12 CI service.
+
+**Evidence:** GitHub Actions run #4 completed successfully; its test step reported `3 passed in 0.50s`. The test-typing and evidence-documentation follow-up commits were locally re-tested (3 passed). The workstation Docker Compose smoke test is NOT RUN because the current execution environment has no Docker daemon. Do not mark this milestone fully PASS until that local runtime check is recorded.
+
 ### Stage 01 — Architecture and decision finalization
 
 The following decisions are open in the current specification and must not be silently assumed:
@@ -70,8 +79,10 @@ The following decisions are open in the current specification and must not be si
 | OD-05 | Incident location granularity | Confirm the location reference/model |
 | OD-06 | Timestamp ingestion, timezone, and normalization | Define accepted timestamp format, UTC storage, and ordering |
 | OD-07 | Audit retention and system actor policy | Define actor representation and retention policy |
+| OD-08 | Idempotency, replay protection, and canonical event ordering | Define retry/replay handling and stable event-ingestion ordering |
+| OD-09 | Incident snapshot point and isolation semantics | Define the snapshot's logical time boundary and transaction/isolation strategy |
 
-The project owner must approve each decision. Record each approved decision in a numbered ADR; link the ADR from SPEC and ERD where applicable. If an option is not approved, leave it open and block dependent implementation.
+The project owner must explicitly approve each of OD-01 through OD-09. Record each approved decision in a numbered ADR; link the ADR from SPEC and ERD where applicable. A recommendation or implementation agent's proposal is not approval. If a decision is not approved, leave it open and block only the dependent implementation.
 
 Also finalize the canonical backend package structure, API error format, pagination and versioning conventions, role/permission matrix, transaction strategy for A07 and E02, and synthetic seed-data scope.
 
@@ -123,7 +134,7 @@ Exit gate: database and API constraints prevent invalid relationships and duplic
 Scope:
 
 - ENTRY/EXIT scan processing.
-- A01-A07 business rules.
+- A01-A07 business rules, including the owner-approved OD-08 idempotency/replay contract where applicable.
 - Accepted and rejected event history.
 - Retention of submitted identifiers/rejection reasons when references cannot be resolved.
 - Derived access state from the latest accepted event only.
@@ -148,7 +159,7 @@ Exit gate: all T rules have tests, simulator scenarios are reproducible, and tra
 Scope:
 
 - Simulated incident creation.
-- Transactionally consistent snapshot of personnel derived as INSIDE.
+- Transactionally consistent snapshot of personnel derived as INSIDE, using the owner-approved OD-09 snapshot point and isolation semantics.
 - Per-person incident status.
 - Valid lifecycle transitions.
 - Status history and audit records containing previous/new values.
