@@ -33,10 +33,7 @@ def main() -> int:
             print(f"  - {failure}")
         return 1
 
-    print(
-        f"PASS: {references} action reference(s) across "
-        f"{len(workflow_files)} workflow file(s) use full commit SHAs."
-    )
+    print(f"PASS: {references} action reference(s) across {len(workflow_files)} workflow file(s) use full commit SHAs.")
     return 0
 
 
