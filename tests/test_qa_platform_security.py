@@ -103,13 +103,10 @@ def test_json_formatter_redacts_all_required_secret_extra_fields() -> None:
     payload = json.loads(rendered)
 
     leaked_fields = [
-        field_name
-        for field_name, secret_value in secret_values.items()
-        if secret_value in rendered
+        field_name for field_name, secret_value in secret_values.items() if secret_value in rendered
     ]
-    assert not leaked_fields, (
-        "secret values leaked in JSON log output for fields: "
-        + ", ".join(leaked_fields)
+    assert not leaked_fields, "secret values leaked in JSON log output for fields: " + ", ".join(
+        leaked_fields
     )
     for field_name, secret_value in secret_values.items():
         assert secret_value not in str(payload[field_name])
@@ -193,9 +190,7 @@ def test_unhandled_exception_returns_safe_response_and_structured_log() -> None:
     assert "synthetic-exception-secret" not in response.text
     assert capture_handler.rendered, "structured exception JSON log was not emitted"
 
-    exception_payloads = [
-        json.loads(rendered) for rendered in capture_handler.rendered
-    ]
+    exception_payloads = [json.loads(rendered) for rendered in capture_handler.rendered]
     exception_payload = exception_payloads[-1]
     assert "synthetic-exception-secret" not in capture_handler.rendered[-1]
     assert exception_payload["event_name"] == "unhandled_application_exception"
