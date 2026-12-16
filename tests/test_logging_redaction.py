@@ -110,7 +110,6 @@ def test_json_formatter_redacts_normalized_nested_secret_field_names() -> None:
     assert payload["nested"]["safe_label"] == "visible"
 
 
-
 def _format_json_payload(
     message: str,
     *,
@@ -212,9 +211,7 @@ def test_db_url_07_redacts_urls_in_nested_structured_text_values() -> None:
 
     diagnostics = payload["diagnostics"]
     assert isinstance(diagnostics, dict)
-    assert diagnostics["connection_message"] == (
-        "unable to connect to [REDACTED]; retry scheduled"
-    )
+    assert diagnostics["connection_message"] == ("unable to connect to [REDACTED]; retry scheduled")
     nested = diagnostics["nested"]
     assert isinstance(nested, list)
     assert nested[0]["detail"] == "secondary target: [REDACTED]"
