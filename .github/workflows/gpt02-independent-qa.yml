@@ -1,0 +1,128 @@
+name: UG-SafeTrack GPT02 Independent QA
+
+on:
+  push:
+    branches:
+      - "qa/gpt02-stage0-reconciliation-8156122"
+  pull_request:
+    branches:
+      - "chore/stage0-validation-reconciliation"
+
+permissions:
+  contents: read
+
+jobs:
+  quality:
+    name: QA static checks and workflow integrity
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Check out QA branch
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Set up Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: requirements-qa.txt
+      - name: Install QA dependencies
+        run: python -m pip install -r requirements-qa.txt
+      - name: Check formatting
+        run: python -m ruff format --check backend tests scripts/qa
+      - name: Lint
+        run: python -m ruff check backend tests scripts/qa
+      - name: Static type check
+        run: python -m mypy backend/app
+      - name: Verify immutable GitHub Actions references
+        run: python scripts/qa/check_actions_pinned.py
+
+  unit:
+    name: QA unit and contract tests (SQLite)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      APP_ENV: test
+      LOG_LEVEL: WARNING
+      DATABASE_URL: "sqlite+pysqlite:///:memory:"
+      UGS_EXPECTED_DB_DIALECT: sqlite
+      UGS_EXCLUDE_POSTGRES_TESTS: "1"
+      UGS_TEST_REPORT: qa-unit.xml
+    steps:
+      - name: Check out QA branch
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Set up Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: requirements-qa.txt
+      - name: Install QA dependencies
+        run: python -m pip install -r requirements-qa.txt
+      - name: Run independent unit and contract suite
+        run: bash scripts/qa/run_independent_suite.sh
+      - name: Upload unit test and coverage output
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: gpt02-qa-unit-report
+          path: |
+            test-results/qa-unit.xml
+            .coverage
+          retention-days: 7
+          if-no-files-found: warn
+
+  postgres:
+    name: QA PostgreSQL 17 integration suite
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_DB: ug_safetrack_qa
+          POSTGRES_USER: ug_safetrack
+          POSTGRES_PASSWORD: ci_qa_only_password
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U ug_safetrack -d ug_safetrack_qa"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      APP_ENV: test
+      LOG_LEVEL: WARNING
+      DATABASE_URL: "postgresql+psycopg://ug_safetrack:ci_qa_only_password@127.0.0.1:5432/ug_safetrack_qa"
+      UGS_EXPECTED_DB_DIALECT: postgresql
+      UGS_TEST_REPORT: qa-postgresql.xml
+    steps:
+      - name: Check out QA branch
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Set up Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: requirements-qa.txt
+      - name: Install QA dependencies
+        run: python -m pip install -r requirements-qa.txt
+      - name: Confirm PostgreSQL test prerequisites
+        run: python scripts/qa/verify_test_environment.py --expected-dialect postgresql
+      - name: Run complete independent suite against PostgreSQL
+        run: bash scripts/qa/run_independent_suite.sh
+      - name: Upload PostgreSQL test and coverage output
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: gpt02-qa-postgresql-report
+          path: |
+            test-results/qa-postgresql.xml
+            .coverage
+          retention-days: 7
+          if-no-files-found: warn
