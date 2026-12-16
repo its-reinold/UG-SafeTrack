@@ -35,6 +35,7 @@ def request(
     json_body: dict[str, Any] | None = None,
 ) -> httpx.Response:
     """Synchronous wrapper used by ordinary pytest test functions."""
+
     async def perform() -> httpx.Response:
         return await async_request(
             app,
