@@ -179,6 +179,8 @@ The following are logical constraints required or directly implied by the model.
 | OD-05 | Incident location representation | Zone FK is provisional; confirm required location model |
 | OD-06 | Timestamp policy | UTC storage is proposed; confirm ingestion, display, and ordering policy before implementation |
 | OD-07 | Audit actor/retention | Define retention period and whether system-generated events may omit an actor before migration |
+| OD-08 | Idempotency, replay protection, and canonical event ordering | Define duplicate/replay handling and stable event-ingestion ordering before access/tracking ingestion contracts are implemented |
+| OD-09 | Incident snapshot point and isolation semantics | Define the snapshot's logical time boundary and the PostgreSQL transaction/isolation strategy before incident snapshot implementation |
 
 ## 6. Stage 0 database status
 
