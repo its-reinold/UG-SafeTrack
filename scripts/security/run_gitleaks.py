@@ -62,7 +62,7 @@ def scan_range(event_name: str, event_path: Path, cwd: Path) -> str:
         head = str((pr.get("head") or {}).get("sha") or "")
         require_commit(base, "PR base", cwd)
         require_commit(head, "PR head", cwd)
-        return f"{base}..{head}"
+        return f"--all {base}..{head}"
     if event_name == "push":
         before, after = event.get("before"), str(event.get("after") or "")
         require_commit(after, "push after", cwd)
@@ -84,7 +84,7 @@ def scan_range(event_name: str, event_path: Path, cwd: Path) -> str:
         if previous.returncode != 0:
             print("NOTICE: push-before commit is unavailable; falling back to a full-history scan.")
             return "--all"
-        return f"{before}..{after}"
+        return f"--all {before}..{after}"
     if event_name in {"workflow_dispatch", "schedule"}:
         require_commit(git(["rev-parse", "HEAD"], cwd), "checked-out HEAD", cwd)
         return "--all"

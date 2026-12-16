@@ -66,7 +66,7 @@ def test_gitleaks() -> None:
         event = {"pull_request": {"base": {"sha": base}, "head": {"sha": head}}}
         detected = wrapper(repo, "pull_request", event)
         output = detected.stdout + detected.stderr
-        require(detected.returncode == 1, "PR range scan did not block a generated canary.")
+        require(detected.returncode == 1, f"PR range scan did not block a generated canary (wrapper exit={detected.returncode}; stdout={detected.stdout.strip()!r}; stderr={detected.stderr.strip()!r}).")
         require(canary not in output, "Generated canary leaked into scanner console output.")
         require("SECRET FINDING" in detected.stdout, "Redacted finding metadata was not shown.")
 
