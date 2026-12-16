@@ -169,6 +169,47 @@ The PostgreSQL service log included non-fatal image initialization notices about
 
 This run validates the three-file reconciliation implementation on the exact SHA above. A subsequent documentation-only refresh of this report is a separate commit and is subject to the updated PR #9 workflow check. Do not reuse run #49730451117 as evidence for that later report-only commit.
 
+### 9.1 D-001 — current PR #9 head and final CI evidence
+
+The current corrective baseline is **PR #9**: [https://github.com/its-reinold/UG-SafeTrack/pull/9](https://github.com/its-reinold/UG-SafeTrack/pull/9).
+
+| Evidence item | Verified value |
+|---|---|
+| Pull request | **#9 — OPEN, DRAFT, NOT MERGED** |
+| Base branch | `chore/stage-0-governance-and-docs` |
+| Exact base SHA | `06d5e8b6fe319e66ce57d22e5b67dc7c8a3f93bc` |
+| Head branch | `chore/stage0-validation-reconciliation` |
+| Exact current/final head SHA | `8156122dad41a4dc278ba7feac24ccefdf1b67b0` |
+| Initial reconciliation implementation commit | `6f28a8de8a5f8b2e64d974e067e84ae5cab8472d` |
+| Initial CI evidence | [Run #49730451117 — SUCCESS](https://github.com/its-reinold/UG-SafeTrack/actions/runs/49730451117), on exact head `6f28a8de8a5f8b2e64d974e067e84ae5cab8472d` |
+| Final report-refresh CI evidence | [Run #49730638642 — SUCCESS](https://github.com/its-reinold/UG-SafeTrack/actions/runs/49730638642), on exact head `8156122dad41a4dc278ba7feac24ccefdf1b67b0` |
+
+The two CI runs are separate evidence for separate PR #9 head commits; the initial run is not substituted for the final-head run. Both runs completed the backend quality/PostgreSQL job and the Compose smoke job successfully.
+
+**Final-head results (run #49730638642):**
+- Ruff format check: **PASS**.
+- Ruff lint: **PASS**.
+- mypy: **PASS**.
+- PostgreSQL-backed pytest: **11 passed**.
+- Docker Compose configuration validation: **PASS**.
+- Backend image build and Compose startup: **PASS**.
+- PostgreSQL-backed application health/readiness smoke test: **PASS** — `GET /health` and `GET /ready` returned the expected HTTP 200 responses.
+- Compose shutdown and cleanup: **PASS**.
+
+**Initial-commit results (run #49730451117):** Ruff format/lint, mypy, 11 PostgreSQL-backed tests, Compose configuration/build/startup, PostgreSQL health, `GET /health`, `GET /ready`, and cleanup all completed successfully on the exact initial commit `6f28a8d...`.
+
+These results are only CI evidence for the stated SHAs. They do **not** establish independent GPT-02 QA acceptance, Project Owner workstation Docker execution, or Project Owner acceptance. PR #9 remains Draft and unmerged.
+
+### 9.2 Current independent QA findings and outstanding limitations
+
+- **D-001:** the report's missing final PR #9 SHA / CI evidence is addressed by this subsection. The new corrective documentation PR is still a separate review item.
+- **DC-01:** the stale `docs/ARCHITECTURE.md` readiness wording is addressed in the independent documentation corrective branch; it must not be represented as merged into PR #9.
+- **D-002 / QA-00-005:** structured logging secret-redaction remediation and retest remain isolated in PR #7 / PR #8. This report does not claim the critical logging defect is fixed or independently retested.
+- Independent GPT-02 QA: **NOT VERIFIED / NOT ACCEPTED**.
+- Project Owner workstation Docker smoke test: **NOT VERIFIED**.
+- No claim is made that GPT-02 local tests passed.
+- Business schema, business workflows, authentication/RBAC, frontend, and simulator remain outside the Stage 0 implementation scope.
+
 ## 10. Outstanding QA findings and limitations
 
 ### QA-00-005 — logging secret redaction
