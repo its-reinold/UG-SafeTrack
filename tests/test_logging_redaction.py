@@ -7,7 +7,6 @@ import logging
 
 from app.core.logging import JsonFormatter
 
-
 def test_json_formatter_redacts_secrets_from_message_and_extra_fields() -> None:
     logger = logging.getLogger("qa.platform.security")
     record = logger.makeRecord(
@@ -33,7 +32,6 @@ def test_json_formatter_redacts_secrets_from_message_and_extra_fields() -> None:
     assert payload["database_url"] == "[REDACTED]"
     assert payload["access_token"] == "[REDACTED]"
 
-
 def test_json_formatter_redacts_all_required_secret_extra_fields() -> None:
     logger = logging.getLogger("qa.platform.secret-matrix")
     secret_values = {
@@ -44,8 +42,7 @@ def test_json_formatter_redacts_all_required_secret_extra_fields() -> None:
         "cookie": "synthetic-cookie-matrix",
         "api_key": "synthetic-api-key-matrix",
         "database_url": (
-            "postgresql+psycopg://qa:synthetic-db-url-password-matrix"
-            "@localhost:5432/qa"
+            "postgresql+psycopg://qa:synthetic-db-url-password-matrix@localhost:5432/qa"
         ),
     }
     record = logger.makeRecord(
@@ -62,12 +59,14 @@ def test_json_formatter_redacts_all_required_secret_extra_fields() -> None:
     rendered = JsonFormatter().format(record)
     payload = json.loads(rendered)
 
+    leaked_fields = [
+        field_name for field_name, secret_value in secret_values.items() if secret_value in rendered
+    ]
+    assert not leaked_fields, "secret values leaked in JSON log output for fields: " + ", ".join(
+        leaked_fields
+    )
     for field_name, secret_value in secret_values.items():
-        assert secret_value not in rendered, (
-            f"secret value for {field_name!r} leaked in JSON log output"
-        )
         assert secret_value not in str(payload[field_name])
-
 
 def test_json_formatter_redacts_normalized_nested_secret_field_names() -> None:
     logger = logging.getLogger("qa.platform.secret-aliases")
