@@ -9,7 +9,6 @@ from collections.abc import Mapping, Sequence
 from datetime import UTC, datetime
 from typing import Any
 
-
 _SECRET_KEYS = {
     "password",
     "passwd",
