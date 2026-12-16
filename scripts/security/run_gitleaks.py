@@ -113,7 +113,7 @@ def main() -> int:
         with tempfile.TemporaryDirectory(prefix="ugst-gitleaks-") as temp:
             report = Path(temp) / "report.json"
             args = [
-                binary, "git", "--redact", "--config", str(config),
+                binary, "git", "--redact", "--ignore-gitleaks-allow", "--config", str(config),
                 "--report-format", "json", "--report-path", str(report),
                 "--exit-code", "1", "--log-opts", log_opts, "."
             ]

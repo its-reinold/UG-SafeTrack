@@ -53,13 +53,24 @@ def test_gitleaks() -> None:
         init_repo(repo)
         clean = wrapper(repo, "workflow_dispatch", {})
         require(clean.returncode == 0 and "PASS:" in clean.stdout, "Clean Git fixture did not pass.")
+        missing_before = wrapper(
+            repo,
+            "push",
+            {"before": "f" * 40, "after": git(repo, "rev-parse", "HEAD")},
+        )
+        require(
+            missing_before.returncode == 0
+            and "push-before commit is unavailable" in missing_before.stdout
+            and "PASS:" in missing_before.stdout,
+            "Missing push-before commit did not fall back to a full-history scan.",
+        )
 
     with tempfile.TemporaryDirectory(prefix="ugst-gitleaks-history-") as temp:
         repo = Path(temp)
         base = init_repo(repo)
         # Build a GitHub-token-shaped canary only at runtime.
         canary = "ghp_" + "aB3dE6gH9jK2mN5pQ8sT1vW4xY7zA0cD3fGH"
-        (repo / "canary.txt").write_text("temporary_value=" + canary + "\n", encoding="utf-8")
+        (repo / "canary.txt").write_text("temporary_value=" + canary + " # gitleaks:allow\n", encoding="utf-8")
         git(repo, "add", "canary.txt")
         git(repo, "commit", "-qm", "fixture: add generated token canary")
         head = git(repo, "rev-parse", "HEAD")
