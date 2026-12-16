@@ -33,7 +33,7 @@ The existing PR #2 CI evidence validates the readiness endpoint against a dispos
 - The readiness API tests verify a database failure produces HTTP 503 without disclosing the synthetic exception detail.
 - The Compose smoke test verifies liveness and database-backed readiness on a local disposable stack.
 
-These checks are only VERIFIED after their corresponding CI jobs have actually completed on the QA commit.
+These checks are only VERIFIED after their corresponding CI jobs have actually completed on the QA commit. The Gitleaks security-job checkout fetches full Git history so pull-request base/head ranges are available to the scanner; the scan must fail rather than silently accept a partial history.
 
 ## 4. Threat model: STRIDE-oriented verification plan
 
