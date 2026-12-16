@@ -6,7 +6,7 @@ on:
       - "test/qa-platform-foundation-00-1"
   pull_request:
     branches:
-      - "feat/end-to-end-application-build"
+      - "chore/stage-0-governance-and-docs"
 
 permissions:
   contents: read
