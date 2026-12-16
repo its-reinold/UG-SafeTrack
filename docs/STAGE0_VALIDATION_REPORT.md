@@ -1,61 +1,113 @@
 # UG-SafeTrack — Stage 0 Validation Report
 
-**Report date:** 13 December 2026  
-**Scope:** Static scaffold and local validation only  
-**Repository target:** `its-reinold/UG-SafeTrack`, branch `main`
+**Report updated:** 16 December 2026  
+**Repository:** its-reinold/UG-SafeTrack  
+**Default branch:** main  
+**Scope:** Evidence-based review of the current Stage 0 repository and its existing CI run.
 
-## 1. Validation summary
+## 1. Executive result
+
+**Result: CONDITIONAL PASS — Stage 0 scaffold and its single CI test are present; runtime acceptance remains incomplete.**
+
+The repository contains a FastAPI liveness endpoint, PostgreSQL Docker Compose configuration, SQLAlchemy/Alembic scaffolding, logical architecture/specification documents, a single pytest health test, and a GitHub Actions workflow.
+
+This result does not mean the business application is implemented. Authentication, RBAC, business models/migrations, personnel, access processing, tracking, incident workflows, simulator behavior, frontend UI, and network artifacts remain unimplemented in the Stage 0 baseline.
+
+## 2. Repository and commit evidence
+
+| Item | Verified value |
+|---|---|
+| Repository | its-reinold/UG-SafeTrack |
+| Default branch | main |
+| Main HEAD inspected for this phase | 70d4623d64d6d7ee84b2776f351fd92897732547 |
+| Latest inspected commit message | chore: initialize clean UG-SafeTrack project stack |
+| Commit date | 13 December 2026 |
+| Visibility | Public |
+| Archived | No |
+
+The governance/documentation work is developed on a separate branch and must be reviewed by its pull request. The table above identifies the inspected Stage 0 baseline, not the final head of that work branch.
+
+## 3. Artifact inventory
+
+| Area | Observed status | Evidence |
+|---|---|---|
+| Backend skeleton | PRESENT | backend/app/main.py, backend/app/db/ |
+| PostgreSQL Compose service | CONFIGURED | docker-compose.yml |
+| SQLAlchemy base/session foundation | PRESENT | backend/app/db/base.py, session.py |
+| Alembic scaffolding | PRESENT; no business revision | backend/migrations/ |
+| Logical ERD | DOCUMENTED | docs/ERD.md |
+| Business rules A/T/E | DOCUMENTED | docs/SPEC.md |
+| Five-layer architecture | DOCUMENTED | docs/ARCHITECTURE.md |
+| Frontend | PLACEHOLDER | frontend/README.md |
+| RFID simulator | PLACEHOLDER | simulator/README.md |
+| Network design | PLACEHOLDER | network/README.md |
+| Automated tests | ONE HEALTH TEST | tests/test_health.py |
+| CI workflow | PRESENT | .github/workflows/ci.yml |
+
+## 4. Validation evidence
 
 | Check | Result | Evidence / limitation |
 |---|---|---|
-| Required folders and files created | PASS | `backend/`, `frontend/`, `simulator/`, `tests/`, `network/`, `docs/` present |
-| A01–A07, T01–T06, E01–E05 documented | PASS | `docs/SPEC.md`; unresolved parameter decisions are explicitly listed |
-| Twelve logical tables documented | PASS | `docs/ERD.md` |
-| Five architecture layers documented | PASS | `docs/ARCHITECTURE.md` |
-| Compose file YAML syntax | PASS | Parsed locally with PyYAML |
-| GitHub Actions workflow YAML syntax | PASS | Parsed locally with PyYAML |
-| pytest health endpoint test | PASS | `1 passed` in the project folder and again after extracting the package into a fresh temporary directory |
-| Live local FastAPI health request | PASS | HTTP 200; body `{"status":"ok"}` |
-| Docker Compose runtime | NOT RUN | Docker CLI/daemon is not available in the current execution environment |
-| GitHub Actions remote run | NOT RUN | Changes have not been pushed to GitHub |
-| GitHub remote write | BLOCKED | GitHub integration returned HTTP 403 `Resource not accessible by integration`; a final read-only tree check confirms the remote branch still contains only the initial `.gitignore` and `README.md` |
-| Clean package extraction | PASS | ZIP extracted to a fresh directory; `.env.example` copied to `.env`; `git check-ignore .env` confirmed the local file is ignored; pytest passed |
-| Secret file check | PASS (workspace/package) | No actual `.env` file included; only `.env.example` contains disposable local-development values; `.env` is ignored by Git |
+| Required Stage 0 directories | PASS | Backend, frontend, simulator, tests, network, and docs directories observed in repository tree |
+| A01-A07, T01-T06, E01-E05 documented | PASS | docs/SPEC.md |
+| Twelve logical entities documented | PASS | docs/ERD.md; logical only, not physical tables |
+| Five-layer architecture documented | PASS | docs/ARCHITECTURE.md |
+| Docker Compose YAML syntax | PASS (historical local evidence) | Previous validation report records PyYAML parsing; not rerun as part of this read-only remote inspection |
+| CI workflow YAML syntax | PASS (historical local evidence) | Previous validation report records PyYAML parsing; not rerun as part of this read-only remote inspection |
+| pytest health endpoint | PASS (remote CI) | GitHub Actions run below completed successfully; workflow runs python -m pytest -q |
+| Remote GitHub Actions run | PASS | Run #1, conclusion success, commit 70d4623d64d6d7ee84b2776f351fd92897732547 |
+| Test count in current CI workflow | 1 test | Workflow has one test file, tests/test_health.py; successful job ran the pytest step |
+| Docker Compose runtime | NOT RUN in this review | No new container startup evidence collected in this review |
+| PostgreSQL connectivity from backend | NOT RUN | /health does not query the database; no database readiness endpoint is implemented |
+| Business schema/migrations | NOT IMPLEMENTED | backend/migrations/versions/ contains no business migration |
+| Authentication/RBAC/business rules | NOT IMPLEMENTED | No business route/service implementation in Stage 0 |
+| Frontend/simulator execution | NOT RUN / NOT IMPLEMENTED | Placeholder documentation only |
 
-## 2. Local test evidence
+### Remote CI evidence
 
-Command:
+- Workflow: Stage 0 CI
+- Run: https://github.com/its-reinold/UG-SafeTrack/actions/runs/49160914652
+- Event: push to main
+- Commit: 70d4623d64d6d7ee84b2776f351fd92897732547
+- Job: Health endpoint test
+- Conclusion: success
+- Steps: checkout, Python setup, dependency installation, pytest — completed successfully.
 
-```bash
-python -m pytest -q
-```
+The CI evidence proves the single health test passed on that commit. It does not prove Docker runtime, database connectivity, or any unfinished business capability.
 
-Result:
+## 5. Runtime and database qualification
 
-```text
-.                                                                        [100%]
-1 passed in 0.27s
-```
+The Compose file defines PostgreSQL 17 and a FastAPI backend. PostgreSQL has a pg_isready health check and the backend waits for the database container health check before starting.
 
-Live endpoint check:
+The current GET /health endpoint is deliberately a process-liveness check. It returns {"status":"ok"} without querying PostgreSQL. A successful health response is therefore not evidence of database readiness.
 
-```text
-GET http://127.0.0.1:8765/health
-HTTP 200
-{"status":"ok"}
-```
+A later milestone must add a distinct readiness check and exercise actual database connectivity.
 
-## 3. Important qualification
+## 6. Security and configuration observations
 
-Stage 0 must not be marked fully accepted until a machine with Docker Compose v2 performs the clean-clone sequence:
+- .env is ignored by Git according to the current .gitignore.
+- .env.example contains explicitly disposable local-development values and warns against production use.
+- No actual .env file was identified in the inspected Stage 0 tree.
+- The sample password and fallback database URL are development-only and must be replaced by externally supplied secrets in deployed environments.
+- The current Dockerfile does not yet implement a non-root runtime or hardened production image; container hardening is future work.
+- Business authorization, authentication, and audit controls are not implemented in Stage 0.
 
-```bash
-git clone https://github.com/its-reinold/UG-SafeTrack.git
-cd UG-SafeTrack
-cp .env.example .env
-docker compose up
-```
+This is not a full secret-history scan or penetration test.
 
-Then verify `http://localhost:8000/health` returns HTTP 200 and run `python -m pytest -q`. The GitHub Actions workflow must also run successfully after these files are committed and pushed.
+## 7. Remaining Stage 0 acceptance work
 
-This report does not claim that container startup, remote CI, or remote GitHub mutation has been completed.
+Before Stage 0 can be treated as fully runtime-validated:
+
+1. On a machine with Docker Compose v2, clone the repository and copy .env.example to .env.
+2. Run docker compose up --build -d.
+3. Verify containers become healthy.
+4. Verify GET /health returns HTTP 200 and {"status":"ok"}.
+5. Verify PostgreSQL separately with an actual database connection; do not infer it from /health.
+6. Run python -m pip install -r requirements-dev.txt and python -m pytest -q.
+7. Confirm GitHub Actions passes for the reviewed governance branch/pull request.
+
+## 8. Conclusion
+
+The Stage 0 scaffold and its baseline pytest CI are present and the recorded remote workflow succeeded. Runtime validation of Docker/PostgreSQL remains outstanding. Business functionality has not started and must not be represented as complete.
+
+The next safe work is to stabilize repository governance, resolve OD-01 through OD-07 with explicit owner approval, and only then build the physical database schema and backend services.
