@@ -72,3 +72,51 @@ jobs:
           path: test-results/unit.xml
           retention-days: 7
           if-no-files-found: warn
+
+  integration:
+    name: G04 PostgreSQL 17 integration tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_DB: ug_safetrack_qa
+          POSTGRES_USER: ug_safetrack
+          POSTGRES_PASSWORD: ci_qa_only_password
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U ug_safetrack -d ug_safetrack_qa"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      APP_ENV: test
+      LOG_LEVEL: WARNING
+      DATABASE_URL: "postgresql+psycopg://ug_safetrack:ci_qa_only_password@127.0.0.1:5432/ug_safetrack_qa"
+    steps:
+      - name: Check out source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Set up Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: requirements-qa.txt
+      - name: Install QA dependencies
+        run: python -m pip install -r requirements-qa.txt
+      - name: Run full suite against PostgreSQL
+        run: |
+          mkdir -p test-results
+          python -m pytest -q --junitxml=test-results/postgres.xml
+      - name: Upload PostgreSQL report
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: platform-postgresql-report
+          path: test-results/postgres.xml
+          retention-days: 7
+          if-no-files-found: warn
