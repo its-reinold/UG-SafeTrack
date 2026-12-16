@@ -58,7 +58,7 @@ def test_gitleaks() -> None:
         repo = Path(temp)
         base = init_repo(repo)
         # Build a GitHub-token-shaped canary only at runtime.
-        canary = "ghp_" + "aB3dE6gH9jK2mN5pQ8sT1vW4xY7zA0cD3fG"
+        canary = "ghp_" + "aB3dE6gH9jK2mN5pQ8sT1vW4xY7zA0cD3fGH"
         (repo / "canary.txt").write_text("temporary_value=" + canary + "\n", encoding="utf-8")
         git(repo, "add", "canary.txt")
         git(repo, "commit", "-qm", "fixture: add generated token canary")
