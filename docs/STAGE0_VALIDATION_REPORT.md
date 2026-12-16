@@ -8,7 +8,7 @@
 
 ## 1. Executive summary
 
-**Overall Stage 0 status: BLOCKED — platform foundation is CI-verified on the canonical base, but the reconciliation changes require their own CI result, independent QA and Project Owner acceptance, and the Project Owner workstation Docker smoke test remains unverified.**
+**Overall Stage 0 status: BLOCKED — the canonical platform foundation and the initial reconciliation implementation commit are CI-verified on their exact SHAs. Independent QA, the Project Owner workstation Docker smoke test, and Project Owner acceptance remain outstanding.**
 
 The canonical branch contains the platform foundation delivered by PR #5. PR #5 is merged into the canonical branch; its merge commit is the canonical branch HEAD recorded at the start of this reconciliation. This report distinguishes that verified baseline from the new documentation/build-context changes.
 
@@ -144,7 +144,32 @@ No blind dependency upgrade was performed, and `httpx2` was not introduced. This
 
 **Important:** These runs validate their exact recorded SHAs. They are historical baseline evidence and are not to be reused as proof that the new reconciliation commit passed. The reconciliation branch must receive its own CI result.
 
-## 9. Outstanding QA findings and limitations
+## 9. Reconciliation implementation CI result
+
+The initial reconciliation implementation commit is `6f28a8de8a5f8b2e64d974e067e84ae5cab8472d`. Its own Pull Request #9 workflow completed successfully:
+
+- Workflow run: [#49730451117](https://github.com/its-reinold/UG-SafeTrack/actions/runs/49730451117).
+- Event: `pull_request`; branch: `chore/stage0-validation-reconciliation`.
+- Exact head SHA: `6f28a8de8a5f8b2e64d974e067e84ae5cab8472d`.
+- Backend quality/PostgreSQL job: PASS.
+- Ruff format check: PASS.
+- Ruff lint: PASS — all checks passed.
+- mypy: PASS — no issues in 10 source files.
+- pytest: **11 passed in 0.51s** against the PostgreSQL service.
+- Docker Compose configuration validation: PASS.
+- Backend image build and Compose startup: PASS.
+- PostgreSQL container health: PASS.
+- `GET /health`: HTTP 200; `{"status":"ok"}`.
+- `GET /ready`: HTTP 200; `{"status":"ready","dependencies":{"database":"ok"}}
+`.
+- Compose shutdown and volume cleanup: PASS.
+- No Starlette TestClient/httpx deprecation warning appeared in this pytest output.
+
+The PostgreSQL service log included non-fatal image initialization notices about unavailable system locales and the image's default local trust authentication. The workflow still completed the database health check, application checks, and teardown successfully; these messages are not test failures.
+
+This run validates the three-file reconciliation implementation on the exact SHA above. A subsequent documentation-only refresh of this report is a separate commit and is subject to the updated PR #9 workflow check. Do not reuse run #49730451117 as evidence for that later report-only commit.
+
+## 10. Outstanding QA findings and limitations
 
 ### QA-00-005 — logging secret redaction
 
@@ -168,7 +193,7 @@ PR #8 is the separate GPT-02 retest. Neither PR #7 nor PR #8 was changed by this
 - License: **NOT VERIFIED / OWNER DECISION REQUIRED**; no LICENSE file was added.
 - Security scanning tools not present in the current CI workflow (for example, Bandit, pip-audit, or Gitleaks): **NOT RUN**.
 
-## 10. Reconciliation execution status
+## 11. Reconciliation execution status
 
 | Check | Status at the time this report was prepared |
 |---|---|
@@ -177,12 +202,12 @@ PR #8 is the separate GPT-02 retest. Neither PR #7 nor PR #8 was changed by this
 | README reconciliation | Prepared in this branch |
 | Docker ignore expansion | Prepared in this branch |
 | Historical canonical CI evidence | PASS on exact base SHA `06d5e8b...` |
-| CI for the reconciliation commit | NOT VERIFIED until the new commit's own workflow run completes |
+| Initial reconciliation implementation commit `6f28a8de8a5f8b2e64d974e067e84ae5cab8472d` | PASS — PR #9 run [#49730451117](https://github.com/its-reinold/UG-SafeTrack/actions/runs/49730451117) on the exact SHA |
 | Independent GPT-02 QA | NOT VERIFIED |
 | Project Owner workstation Docker smoke | NOT VERIFIED |
 | Stage 0 full acceptance | BLOCKED |
 
-## 11. Governance and acceptance boundary
+## 12. Governance and acceptance boundary
 
 This reconciliation does not modify `main`, PR #2, PR #3, PR #4, PR #6, PR #7, or PR #8. No PR is merged or retargeted by this work.
 
