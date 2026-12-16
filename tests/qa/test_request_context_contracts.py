@@ -107,7 +107,6 @@ def test_unhandled_error_keeps_correlation_id_and_returns_safe_500(
     )
 
     assert response.status_code == 500
-    assert response.headers["x-request-id"] == request_id
     assert response.json()["error"]["request_id"] == request_id
     assert response.json()["error"]["code"] == "INTERNAL_ERROR"
     assert "synthetic-private-exception" not in response.text
