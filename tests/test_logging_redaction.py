@@ -108,3 +108,122 @@ def test_json_formatter_redacts_normalized_nested_secret_field_names() -> None:
     assert payload["nested"]["access-token"] == "[REDACTED]"
     assert payload["nested"]["refresh token"] == "[REDACTED]"
     assert payload["nested"]["safe_label"] == "visible"
+
+
+
+def _format_json_payload(
+    message: str,
+    *,
+    extra: dict[str, object] | None = None,
+) -> dict[str, object]:
+    """Format a synthetic log record and return its JSON payload."""
+    logger = logging.getLogger("qa.platform.database-url")
+    record = logger.makeRecord(
+        name=logger.name,
+        level=logging.ERROR,
+        fn=__file__,
+        lno=1,
+        msg=message,
+        args=(),
+        exc_info=None,
+        extra=extra or {},
+    )
+    return json.loads(JsonFormatter().format(record))
+
+
+def test_db_url_01_redacts_postgresql_url_without_password() -> None:
+    url = "postgresql://app_user@db.internal:5432/ug_safetrack"
+    payload = _format_json_payload(f"connecting to {url}")
+
+    assert payload["message"] == "connecting to [REDACTED]"
+    assert url not in json.dumps(payload)
+    assert "app_user" not in json.dumps(payload)
+    assert "db.internal" not in json.dumps(payload)
+    assert "ug_safetrack" not in json.dumps(payload)
+
+
+def test_db_url_02_redacts_complete_postgresql_url_with_credentials() -> None:
+    url = "postgresql://app_user:synthetic-password@db.internal:5432/ug_safetrack"
+    payload = _format_json_payload(f"connection failed: {url}")
+
+    assert payload["message"] == "connection failed: [REDACTED]"
+    assert url not in json.dumps(payload)
+    assert "app_user" not in json.dumps(payload)
+    assert "synthetic-password" not in json.dumps(payload)
+    assert "db.internal" not in json.dumps(payload)
+    assert "ug_safetrack" not in json.dumps(payload)
+
+
+def test_db_url_03_redacts_sqlalchemy_postgresql_driver_url() -> None:
+    url = "postgresql+psycopg://app_user:synthetic-secret@db:5432/ug_safetrack"
+    payload = _format_json_payload(f"SQLAlchemy connection: {url}")
+
+    assert payload["message"] == "SQLAlchemy connection: [REDACTED]"
+    assert url not in json.dumps(payload)
+    assert "synthetic-secret" not in json.dumps(payload)
+
+
+def test_db_url_04_redacts_complete_url_including_query_parameters() -> None:
+    url = (
+        "postgresql+psycopg://app_user@db.internal:5432/ug_safetrack"
+        "?sslmode=require&application_name=worker&password=synthetic-query-secret"
+    )
+    payload = _format_json_payload(f"database target={url}")
+
+    assert payload["message"] == "database target=[REDACTED]"
+    assert url not in json.dumps(payload)
+    assert "sslmode" not in json.dumps(payload)
+    assert "application_name" not in json.dumps(payload)
+    assert "synthetic-query-secret" not in json.dumps(payload)
+
+
+def test_db_url_05_preserves_surrounding_text_and_punctuation() -> None:
+    url = "postgresql://app_user@db.internal:5432/ug_safetrack"
+    message = f"Connecting to ({url}), then retrying."
+    payload = _format_json_payload(message)
+
+    assert payload["message"] == "Connecting to ([REDACTED]), then retrying."
+    assert url not in json.dumps(payload)
+
+
+def test_db_url_06_redacts_multiple_database_urls_in_one_message() -> None:
+    first = "postgresql://reader@read-db:5432/warehouse"
+    second = "postgresql+psycopg://writer:synthetic-secret@write-db:5432/ledger?sslmode=require"
+    payload = _format_json_payload(f"read={first}; write={second}.")
+
+    assert payload["message"] == "read=[REDACTED]; write=[REDACTED]."
+    assert first not in json.dumps(payload)
+    assert second not in json.dumps(payload)
+    assert "read-db" not in json.dumps(payload)
+    assert "write-db" not in json.dumps(payload)
+
+
+def test_db_url_07_redacts_urls_in_nested_structured_text_values() -> None:
+    url = "postgresql://service@db.internal:5432/ug_safetrack?sslmode=require"
+    payload = _format_json_payload(
+        "structured diagnostic",
+        extra={
+            "diagnostics": {
+                "connection_message": f"unable to connect to {url}; retry scheduled",
+                "nested": [{"detail": f"secondary target: {url}"}],
+            }
+        },
+    )
+
+    diagnostics = payload["diagnostics"]
+    assert isinstance(diagnostics, dict)
+    assert diagnostics["connection_message"] == (
+        "unable to connect to [REDACTED]; retry scheduled"
+    )
+    nested = diagnostics["nested"]
+    assert isinstance(nested, list)
+    assert nested[0]["detail"] == "secondary target: [REDACTED]"
+    assert url not in json.dumps(payload)
+    assert "db.internal" not in json.dumps(payload)
+
+
+def test_db_url_08_preserves_safe_text_without_database_url() -> None:
+    message = "service connected successfully; retry_count=2"
+    payload = _format_json_payload(message)
+
+    assert payload["message"] == message

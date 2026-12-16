@@ -34,7 +34,9 @@ _ASSIGNMENT_PATTERN = re.compile(
     r"\s*[:=]\s*)(?:Bearer\s+)?(['\"]?)([^\s,;&'\"]+)"
 )
 _BEARER_PATTERN = re.compile(r"(?i)\bBearer\s+[A-Za-z0-9._~+/-]+=*")
-_DATABASE_URL_PATTERN = re.compile(r"(?i)(postgresql(?:\+\w+)?://)([^:/@\s]+):([^@/\s]+)@")
+_DATABASE_URL_PATTERN = re.compile(
+    r"(?i)(?<![a-z0-9+.-])(?:postgres|postgresql)(?:\+[a-z0-9_.-]+)?://[^\s\"'<>]+"
+)
 
 
 def _normalize_field_name(key: object) -> str:
@@ -48,9 +50,21 @@ def _is_sensitive_key(key: object) -> bool:
     return normalized_key in _SECRET_KEYS or normalized_key.replace("_", "") in _SECRET_KEYS_COMPACT
 
 
+def _replace_database_url(match: re.Match[str]) -> str:
+    """Replace a complete database URL while retaining adjacent punctuation."""
+    url = match.group(0)
+    trailing_punctuation = ""
+    while url and url[-1] in ".,;:!?)]}":
+        trailing_punctuation = url[-1] + trailing_punctuation
+        url = url[:-1]
+    if not url:
+        return match.group(0)
+    return f"[REDACTED]{trailing_punctuation}"
+
+
 def redact_text(value: str) -> str:
-    """Redact credentials embedded in log message strings."""
-    redacted = _DATABASE_URL_PATTERN.sub(r"\1[REDACTED]@", value)
+    """Redact complete database URLs and credentials embedded in log messages."""
+    redacted = _DATABASE_URL_PATTERN.sub(_replace_database_url, value)
     redacted = _ASSIGNMENT_PATTERN.sub(r"\1[REDACTED]", redacted)
     return _BEARER_PATTERN.sub("Bearer [REDACTED]", redacted)
 
