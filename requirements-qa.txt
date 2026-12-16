@@ -1,2 +1,4 @@
 -r requirements-dev.txt
 coverage[toml]>=7.6,<8.0
+bandit>=1.8,<2.0
+pip-audit>=2.10,<3.0
