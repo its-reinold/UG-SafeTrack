@@ -1,7 +1,7 @@
 # Runtime Readiness Foundation
 
 **Milestone:** Platform Readiness Foundation  
-**Status:** Implemented on `feat/platform-readiness`; acceptance depends on the remote PostgreSQL CI run.  
+**Status:** Implemented; PostgreSQL-backed CI PASS on implementation commit `a338f6ffd411400dbf57cb6f419693baf2681e5d` (GitHub Actions run #4, 3 passed). The latest test-typing follow-up commit `6073afb6f62821d139807a6490a60a957732c8a7` was re-run locally (3 passed). Docker Compose workstation smoke test: NOT RUN.  
 **Scope:** Runtime probes and database connectivity only. No business models, migrations, or business endpoints are introduced.
 
 ## 1. Health and readiness contracts
@@ -24,14 +24,21 @@ The readiness check is read-only. It does not require a business table, perform 
 
 ## 3. Automated verification
 
-The GitHub Actions test job starts a disposable PostgreSQL 17 service container and sets `DATABASE_URL` for the test process. The readiness success test therefore exercises a real PostgreSQL connection and query in CI.
+GitHub Actions run #4 for PR #2 started a disposable PostgreSQL 17 service container (PostgreSQL 17.12), waited until its health check reported healthy, installed the project requirements under Python 3.12, and ran the API suite:
+
+- Workflow run: https://github.com/its-reinold/UG-SafeTrack/actions/runs/49704975692
+- Tested implementation commit: `a338f6ffd411400dbf57cb6f419693baf2681e5d`
+- Result: `3 passed in 0.50s`
+- Job conclusion: success
+
+The current branch includes a follow-up type-annotation-only test commit (`6073afb6f62821d139807a6490a60a957732c8a7`). Its current test files were re-run locally and returned `3 passed` using an ephemeral SQLite URL because this execution environment does not provide a local Docker daemon or PostgreSQL service. The local run is not represented as PostgreSQL integration evidence; the PostgreSQL evidence is the GitHub Actions run above.
 
 The API tests use HTTPX `ASGITransport` instead of Starlette `TestClient`, avoiding the deprecated TestClient/httpx integration that emitted a warning in the prior CI run.
 
 Coverage in this milestone:
 
 - Liveness remains available independently of database connectivity.
-- Readiness returns success after a real database query.
+- Readiness returns success after a real PostgreSQL query in CI.
 - Readiness maps database failures to HTTP 503.
 - Readiness does not expose synthetic database exception details.
 
@@ -62,4 +69,4 @@ To run the full application, use `docker compose up --build -d`, then check both
 
 This milestone does not resolve OD-01 through OD-09. It does not create the 12-table business schema, an Alembic revision, authentication, RBAC, personnel/access/tracking/incident services, frontend screens, or simulator behavior.
 
-Docker Compose runtime execution on a developer workstation remains unverified until the local smoke test above is performed. The remote CI run is the evidence for PostgreSQL-backed readiness tests.
+Docker Compose runtime execution on a developer workstation remains unverified until the local smoke test above is performed. The PostgreSQL-backed CI run is evidence only for the readiness API tests and does not prove full Docker Compose orchestration or future business functionality.
