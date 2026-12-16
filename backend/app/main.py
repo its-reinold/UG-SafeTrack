@@ -47,7 +47,7 @@ def readiness(database: Session = Depends(get_db)) -> dict[str, object]:
         logger.warning(
             "database_readiness_failed",
             extra={
-                "event_name": "database_readi_ness-failed",
+                "event_name": "database_readiness_failed",
                 "exception_type": type(exc).__name__,
             },
         )
@@ -58,6 +58,5 @@ def readiness(database: Session = Depends(get_db)) -> dict[str, object]:
                 "message": "Database is not ready.",
             },
         ) from exc
-
 
     return {"status": "ready", "dependencies": {"database": "ok"}}
