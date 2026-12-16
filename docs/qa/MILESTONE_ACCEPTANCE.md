@@ -7,15 +7,15 @@
 | Acceptance item | Evidence required | Status before QA branch CI |
 |---|---|---|
 | Branch starts from exact implementation baseline | Branch `test/independent-qa-devsecops` based on `d9ffeba9b00c13f40445e3eb20efeea19afb14a5` | PASS — branch creation verified |
-| Test IDs and pytest markers are consistent | pytest.ini, PLAT-001..PLAT-006 matrix | IMPLEMENTED — CI PENDING |
-| Liveness independent of DB | HTTP test with failing probe stub | IMPLEMENTED — CI PENDING |
-| Readiness against PostgreSQL 17 | Integration test in real PostgreSQL service job | IMPLEMENTED — CI PENDING |
-| Sanitized database failure | HTTP 503 and no exception detail in response/log | IMPLEMENTED — CI PENDING |
-| Probe is read-only | Unit assertion for exact `SELECT 1` | IMPLEMENTED — CI PENDING |
-| Ruff formatting/lint and mypy | Dedicated quality job | IMPLEMENTED — CI PENDING |
-| Bandit, pip-audit, Gitleaks | Security job | IMPLEMENTED — CI PENDING |
-| GitHub Actions pinned to full SHAs | Automated policy script | IMPLEMENTED — CI PENDING |
-| Compose config/build/runtime smoke | Disposable Compose job | IMPLEMENTED — CI PENDING |
+| Test IDs and pytest markers are consistent | pytest.ini, PLAT-001..PLAT-006 matrix | PASS — push and PR CI runs #12 |
+| Liveness independent of DB | HTTP test with failing probe stub | PASS — push and PR CI runs #12 |
+| Readiness against PostgreSQL 17 | Integration test in real PostgreSQL service job | PASS — push and PR CI runs #12 |
+| Sanitized database failure | HTTP 503 and no exception detail in response/log | PASS — push and PR CI runs #12 |
+| Probe is read-only | Unit assertion for exact `SELECT 1` | PASS — push and PR CI runs #12 |
+| Ruff formatting/lint and mypy | Dedicated quality job | PASS — push and PR CI runs #12 |
+| Bandit, pip-audit, Gitleaks | Security job | PASS — push and PR CI runs #12 |
+| GitHub Actions pinned to full SHAs | Automated policy script | PASS — push and PR CI runs #12 |
+| Compose config/build/runtime smoke | Disposable Compose job | PASS — push and PR CI runs #12 |
 | Docker workstation smoke test | Owner/developer workstation with Docker Engine/Desktop | NOT RUN — local daemon unavailable to this reviewer |
 | Dockerfile non-root runtime | Production config update and runtime test | OPEN FINDING |
 | Backend host port loopback default | Compose production config review/update | OPEN FINDING |

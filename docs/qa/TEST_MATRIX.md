@@ -8,12 +8,12 @@
 
 | Test ID | Scenario | Preconditions | Assertion / expected result | Test location | Status on this branch before CI |
 |---|---|---|---|---|---|
-| PLAT-001 | Process liveness response | API process is running | `GET /health` returns HTTP 200 and `{"status":"ok"}` | `tests/test_health.py` | IMPLEMENTED — CI PENDING |
-| PLAT-002 | Liveness independence | Database probe is patched to fail | `GET /health` still returns HTTP 200; readiness dependency is not called | `tests/test_health.py` | IMPLEMENTED — CI PENDING |
-| PLAT-003 | PostgreSQL readiness | Disposable PostgreSQL 17 is healthy | `GET /ready` returns HTTP 200 and database status `ok` after the real query | `tests/test_readiness.py` | IMPLEMENTED — CI PENDING |
-| PLAT-004 | Sanitized DB failure | Database probe raises SQLAlchemyError containing a synthetic private detail | `GET /ready` returns HTTP 503 with stable `DATABASE_UNAVAILABLE`; private detail is absent from response and captured log | `tests/test_readiness.py` | IMPLEMENTED — CI PENDING |
-| PLAT-005 | Readiness query contract | Probe connection is controlled by a unit fake | Probe executes exactly `SELECT 1`; no business write is issued | `tests/test_readiness.py` | IMPLEMENTED — CI PENDING |
-| PLAT-006 | Compose runtime smoke | Docker Compose and Docker daemon available | Compose config/build/start succeeds; `/ready` and `/health` return expected payloads | `scripts/qa/compose_smoke.py` + CI | IMPLEMENTED — CI PENDING; WORKSTATION NOT RUN |
+| PLAT-001 | Process liveness response | API process is running | `GET /health` returns HTTP 200 and `{"status":"ok"}` | `tests/test_health.py` | PASS — GitHub Actions run #12 |
+| PLAT-002 | Liveness independence | Database probe is patched to fail | `GET /health` still returns HTTP 200; readiness dependency is not called | `tests/test_health.py` | PASS — GitHub Actions run #12 |
+| PLAT-003 | PostgreSQL readiness | Disposable PostgreSQL 17 is healthy | `GET /ready` returns HTTP 200 and database status `ok` after the real query | `tests/test_readiness.py` | PASS — GitHub Actions run #12 |
+| PLAT-004 | Sanitized DB failure | Database probe raises SQLAlchemyError containing a synthetic private detail | `GET /ready` returns HTTP 503 with stable `DATABASE_UNAVAILABLE`; private detail is absent from response and captured log | `tests/test_readiness.py` | PASS — GitHub Actions run #12 |
+| PLAT-005 | Readiness query contract | Probe connection is controlled by a unit fake | Probe executes exactly `SELECT 1`; no business write is issued | `tests/test_readiness.py` | PASS — GitHub Actions run #12 |
+| PLAT-006 | Compose runtime smoke | Docker Compose and Docker daemon available | Compose config/build/start succeeds; `/ready` and `/health` return expected payloads | `scripts/qa/compose_smoke.py` + CI | PASS — GitHub Actions run #12; WORKSTATION NOT RUN |
 
 ## 2. Access Management — A01-A07
 
@@ -102,10 +102,10 @@ Each case must send HTTP requests directly to the backend. Frontend visibility i
 | SEC-06 | Oversized body | Request size is bounded and rejection is safe | BLOCKED |
 | SEC-07 | Excessive pagination | Page size and cursor inputs are bounded | BLOCKED |
 | SEC-08 | Timestamp manipulation | UTC, future skew and ordering follow approved policy | BLOCKED — OD-06 pending |
-| SEC-09 | Information disclosure | Errors/logs do not expose credentials, SQL, stack traces, or internal host details | PARTIAL — readiness response test active |
-| SEC-10 | Secret leakage | Gitleaks scans repository content/history in CI | IMPLEMENTED — CI PENDING |
-| SEC-11 | Dependency vulnerabilities | pip-audit scans resolved project dependencies | IMPLEMENTED — CI PENDING |
-| SEC-12 | Static Python security | Bandit scans backend application code | IMPLEMENTED — CI PENDING |
+| SEC-09 | Information disclosure | Errors/logs do not expose credentials, SQL, stack traces, or internal host details | PASS for readiness API response/log behavior; business error paths BLOCKED |
+| SEC-10 | Secret leakage | Gitleaks scans repository content/history in CI | PASS — GitHub Actions run #12 |
+| SEC-11 | Dependency vulnerabilities | pip-audit scans resolved project dependencies | PASS — GitHub Actions run #12 |
+| SEC-12 | Static Python security | Bandit scans backend application code | PASS — GitHub Actions run #12 |
 | SEC-13 | Audit modification/deletion | Application routes cannot mutate/delete audit history | BLOCKED — audit service absent |
 | SEC-14 | Unsafe container privileges | Container runs as non-root with least privilege | OPEN FINDING — current Dockerfile uses default root |
 | SEC-15 | Host interface exposure | Local Compose endpoints bind only to loopback unless LAN exposure is approved | OPEN FINDING — current backend port mapping has no explicit loopback IP |
@@ -129,4 +129,4 @@ Each case must send HTTP requests directly to the backend. Frontend visibility i
 
 ## 9. Acceptance note
 
-Only PLAT-001 through PLAT-006 belong to the currently implemented platform foundation. ACC/TRK/INC/RBAC/DB/business SEC/E2E entries remain blocked or open as stated. They must become executable tests after the relevant feature, API contract, data model, and required ADR approvals are delivered.
+PLAT-001 through PLAT-006 have executable PASS evidence on QA commit `aff2eebb0ba5869d94cde9b1f30016a7a79b593e`. ACC/TRK/INC/RBAC/DB/business SEC/E2E entries remain blocked or open as stated. They must become executable tests after the relevant feature, API contract, data model, and required ADR approvals are delivered.

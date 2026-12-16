@@ -16,7 +16,21 @@
 | G07 | Docker Compose config/build/start and HTTP smoke | Current backend + PostgreSQL containers | ACTIVE |
 | G08 | Browser/API E2E | Full application workflows | BLOCKED — frontend and business APIs do not exist |
 
-## 2. Workflow safety
+## 2. Latest Stage 0.1 QA evidence
+
+**Verified commit:** `aff2eebb0ba5869d94cde9b1f30016a7a79b593e`
+
+- Push run: https://github.com/its-reinold/UG-SafeTrack/actions/runs/49708102348 — SUCCESS.
+- Pull Request run: https://github.com/its-reinold/UG-SafeTrack/actions/runs/49708111939 — SUCCESS.
+- G01/G02: Ruff format, Ruff lint, mypy, and 15-action full-SHA policy all passed.
+- G03: 4 passed, 1 integration deselected.
+- G04: 1 PostgreSQL 17 integration test passed, 4 non-integration deselected.
+- G06: Bandit passed; pip-audit found no known vulnerabilities; Gitleaks found no leaks.
+- G07: Compose config/build/start, `/ready`, `/health`, teardown passed.
+
+G05 remains BLOCKED because no business migration exists. G08 remains BLOCKED because the frontend/business workflows do not exist.
+
+## 3. Workflow safety
 
 - Workflow permissions are `contents: read`.
 - No repository secret is used in pull-request jobs.
@@ -28,7 +42,7 @@
 - A skipped PostgreSQL test is reported as skipped/NOT RUN; it is never considered proof of PostgreSQL integration.
 - The CI workflow does not run Alembic business migrations or browser tests before those components exist.
 
-## 3. Action pin inventory
+## 4. Action pin inventory
 
 | Action | Version | Immutable commit SHA |
 |---|---|---|
@@ -39,7 +53,7 @@
 
 Action releases were checked against their upstream GitHub release/tag records on 2026-12-16. The action-pin script prevents regressions to mutable tags.
 
-## 4. Future gate activation criteria
+## 5. Future gate activation criteria
 
 - Activate G05 only after the first approved business migration is created.
 - Extend G04 with FK, unique/check constraint, commit visibility, row-lock, concurrent access, incident snapshot, and migration tests once the corresponding schema/services exist.
@@ -47,7 +61,7 @@ Action releases were checked against their upstream GitHub release/tag records o
 - Add Playwright or another browser E2E tool only after a real frontend workflow exists.
 - Do not make future-stage checks green through skips or placeholder tests. Mark them BLOCKED until executable subject matter is available.
 
-## 5. Branch protection recommendation
+## 6. Branch protection recommendation
 
 Configure repository rules outside the workflow:
 - Require pull requests for `main`.
