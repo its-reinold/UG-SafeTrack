@@ -17,5 +17,57 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - name: Workflow loaded
-        run: echo "Independent QA workflow loaded."
+      - name: Check out source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Set up Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: requirements-qa.txt
+      - name: Install QA dependencies
+        run: python -m pip install -r requirements-qa.txt
+      - name: Check formatting
+        run: ruff format --check backend tests scripts/qa
+      - name: Lint
+        run: ruff check backend tests scripts/qa
+      - name: Static type check
+        run: mypy backend/app
+      - name: Verify immutable action references
+        run: python scripts/qa/check_actions_pinned.py
+
+  unit:
+    name: G03 Unit and platform contract tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      APP_ENV: test
+      LOG_LEVEL: WARNING
+      DATABASE_URL: sqlite+pysqlite:///:memory:
+    steps:
+      - name: Check out source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Set up Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: requirements-qa.txt
+      - name: Install QA dependencies
+        run: python -m pip install -r requirements-qa.txt
+      - name: Run unit and contract tests
+        run: |
+          mkdir -p test-results
+          python -m pytest -q --ignore=tests/test_readiness.py --junitxml=test-results/unit.xml
+      - name: Upload unit report
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: platform-unit-report
+          path: test-results/unit.xml
+          retention-days: 7
+          if-no-files-found: warn
