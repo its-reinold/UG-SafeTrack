@@ -1,7 +1,7 @@
 # Runtime Readiness Foundation
 
 **Milestone:** Platform Readiness Foundation  
-**Status:** Implemented; PostgreSQL-backed CI PASS on implementation commit `a338f6ffd411400dbf57cb6f419693baf2681e5d` (GitHub Actions run #4, 3 passed). The latest test-typing follow-up commit `6073afb6f62821d139807a6490a60a957732c8a7` was re-run locally (3 passed). Docker Compose workstation smoke test: NOT RUN.  
+**Status:** Implemented; latest branch head `a706b5421bb7812033889d9abf4d064440b00062` passed PostgreSQL-backed CI run #6 (3 passed). Docker Compose workstation smoke test: NOT RUN.  
 **Scope:** Runtime probes and database connectivity only. No business models, migrations, or business endpoints are introduced.
 
 ## 1. Health and readiness contracts
@@ -24,14 +24,14 @@ The readiness check is read-only. It does not require a business table, perform 
 
 ## 3. Automated verification
 
-GitHub Actions run #4 for PR #2 started a disposable PostgreSQL 17 service container (PostgreSQL 17.12), waited until its health check reported healthy, installed the project requirements under Python 3.12, and ran the API suite:
+GitHub Actions run #6 for PR #2 validated the current branch head using a disposable PostgreSQL 17 service container (PostgreSQL 17.12). The service health check reported healthy before the Python 3.12 test job ran:
 
-- Workflow run: https://github.com/its-reinold/UG-SafeTrack/actions/runs/49704975692
-- Tested implementation commit: `a338f6ffd411400dbf57cb6f419693baf2681e5d`
-- Result: `3 passed in 0.50s`
+- Workflow run: https://github.com/its-reinold/UG-SafeTrack/actions/runs/49705175626
+- Tested branch head: `a706b5421bb7812033889d9abf4d064440b00062`
+- Result: `3 passed in 0.53s`
 - Job conclusion: success
 
-The current branch includes a follow-up type-annotation-only test commit (`6073afb6f62821d139807a6490a60a957732c8a7`). Its current test files were re-run locally and returned `3 passed` using an ephemeral SQLite URL because this execution environment does not provide a local Docker daemon or PostgreSQL service. The local run is not represented as PostgreSQL integration evidence; the PostgreSQL evidence is the GitHub Actions run above.
+The earlier implementation run #4 also passed (`3 passed in 0.50s`) on commit `a338f6ffd411400dbf57cb6f419693baf2681e5d`. A separate local run using an ephemeral SQLite URL returned `3 passed`; it is supplementary request-path coverage only and is not represented as PostgreSQL integration evidence.
 
 The API tests use HTTPX `ASGITransport` instead of Starlette `TestClient`, avoiding the deprecated TestClient/httpx integration that emitted a warning in the prior CI run.
 
