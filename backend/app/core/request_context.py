@@ -2,9 +2,9 @@
 
 from __future__ import annotations
 
-from contextvars import ContextVar, Token
 import logging
 import re
+from contextvars import ContextVar, Token
 from time import perf_counter
 from uuid import uuid4
 
