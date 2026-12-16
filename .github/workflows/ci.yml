@@ -1,8 +1,8 @@
-name: Stage 0 CI
+name: UG-SafeTrack Platform Foundation CI
 
 on:
   push:
-    branches: [main]
+    branches: [main, "feat/**"]
   pull_request:
     branches: [main]
 
@@ -10,22 +10,74 @@ permissions:
   contents: read
 
 jobs:
-  test:
-    name: Health endpoint test
+  backend-quality-and-postgres-tests:
+    name: Backend quality and PostgreSQL tests
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_DB: ug_safetrack_ci
+          POSTGRES_USER: ug_safetrack
+          POSTGRES_PASSWORD: ci_test_only_password
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U ug_safetrack -d ug_safetrack_ci"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      APP_ENV: test
+      LOG_LEVEL: WARNING
+      DATABASE_URL: postgresql+psycopg://ug_safetrack:ci_test_only_password@127.0.0.1:5432/ug_safetrack_ci
     steps:
       - name: Check out repository
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
       - name: Set up Python
-        uses: actions/setup-python@v7
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
         with:
           python-version: "3.12"
           cache: "pip"
           cache-dependency-path: requirements-dev.txt
 
-      - name: Install test dependencies
+      - name: Install development dependencies
         run: python -m pip install -r requirements-dev.txt
 
-      - name: Run tests
+      - name: Check formatting
+        run: python -m ruff format --check backend tests
+
+      - name: Lint
+        run: python -m ruff check backend tests
+
+      - name: Static type check
+        run: python -m mypy backend/app
+
+      - name: Run tests against PostgreSQL
         run: python -m pytest -q
+
+  compose-build:
+    name: Docker Compose configuration and image build
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      - name: Set up Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
+        with:
+          python-version: "3.12"
+
+      - name: Validate Compose configuration
+        env:
+          APP_ENV: test
+          LOG_LEVEL: WARNING
+          POSTGRES_DB: ug_safetrack_ci
+          POSTGRES_USER: ug_safetrack
+          POSTGRES_PASSWORD: ci_test_only_password
+          DATABASE_URL: postgresql+psycopg://ug_safetrack:ci_test_only_password@db:5432/ug_safetrack_ci
+        run: docker compose config -q
+
+      - name: Build backend image
+        run: docker build --file backend/Dockerfile --tag ug-safetrack-backend:ci backend
