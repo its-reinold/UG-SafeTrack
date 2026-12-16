@@ -29,9 +29,7 @@ _ASSIGNMENT_PATTERN = re.compile(
     r"\s*[:=]\s*)(['\"]?)([^\s,;&'\"]+)"
 )
 _BEARER_PATTERN = re.compile(r"(?i)\bBearer\s+[A-Za-z0-9._~+/-]+=*")
-_DATABASE_URL_PATTERN = re.compile(
-    r"(?i)(postgresql(?:\+\w+)?://)([^:/@\s]+):([^@/\s]+)@"
-)
+_DATABASE_URL_PATTERN = re.compile(r"(?i)(postgresql(?:\+\w+)?://)([^:/@\s]+):([^@/\s]+)@")
 
 
 def redact_text(value: str) -> str:

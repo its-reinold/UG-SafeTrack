@@ -60,32 +60,23 @@ jobs:
   compose-smoke-test:
     name: Docker Compose clean startup and health checks
     runs-on: ubuntu-latest
+    env:
+      APP_ENV: test
+      LOG_LEVEL: WARNING
+      POSTGRES_DB: ug_safetrack_ci
+      POSTGRES_USER: ug_safetrack
+      POSTGRES_PASSWORD: ci_test_only_password
+      POSTGRES_PORT: "15432"
+      APP_PORT: "18080"
+      DATABASE_URL: postgresql+psycopg://ug_safetrack:ci_test_only_password@db:5432/ug_safetrack_ci
     steps:
       - name: Check out repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
       - name: Validate Compose configuration
-        env:
-          APP_ENV: test
-          LOG_LEVEL: WARNING
-          POSTGRES_DB: ug_safetrack_ci
-          POSTGRES_USER: ug_safetrack
-          POSTGRES_PASSWORD: ci_test_only_password
-          POSTGRES_PORT: "15432"
-          APP_PORT: "18080"
-          DATABASE_URL: postgresql+psycopg://ug_safetrack:ci_test_only_password@db:5432/ug_safetrack_ci
         run: docker compose config -q
 
       - name: Start full Compose stack
-        env:
-          APP_ENV: test
-          LOG_LEVEL: WARNING
-          POSTGRES_DB: ug_safetrack_ci
-          POSTGRES_USER: ug_safetrack
-          POSTGRES_PASSWORD: ci_test_only_password
-          POSTGRES_PORT: "15432"
-          APP_PORT: "18080"
-          DATABASE_URL: postgresql+psycopg://ug_safetrack:ci_test_only_password@db:5432/ug_safetrack_ci
         run: docker compose up --build -d
 
       - name: Verify liveness and PostgreSQL readiness
