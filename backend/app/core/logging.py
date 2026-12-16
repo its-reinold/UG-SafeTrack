@@ -28,13 +28,13 @@ _SECRET_KEYS = {
 }
 _SECRET_KEYS_COMPACT = {key.replace("_", "") for key in _SECRET_KEYS}
 _ASSIGNMENT_PATTERN = re.compile(
-    r"(?i)(\\b(?:password|passwd|secret|token|access[_\\s-]?token|"
-    r"refresh[_\\s-]?token|authorization|cookie|set[_\\s-]?cookie|"
-    r"x?[_\\s-]?api[_\\s-]?key|database[_\\s-]?url|db[_\\s-]?url|dsn)\\b"
-    r"\\s*[:=]\\s*)(?:Bearer\\s+)?(['\\\"]?)([^\\s,;&'\\\"]+)"
+    r"(?i)(\b(?:password|passwd|secret|token|access[_\s-]?token|"
+    r"refresh[_\s-]?token|authorization|cookie|set[_\s-]?cookie|"
+    r"x?[_\s-]?api[_\s-]?key|database[_\s-]?url|db[_\s-]?url|dsn)\b"
+    r"\s*[:=]\s*)(?:Bearer\s+)?(['\"]?)([^\s,;&'\"]+)"
 )
-_BEARER_PATTERN = re.compile(r"(?i)\\bBearer\\s+[A-Za-z0-9._~+/-]+=*")
-_DATABASE_URL_PATTERN = re.compile(r"(?i)(postgresql(?:\\+\\w+)?://)([^:/@\\s]+):([^@/\\s]+)@")
+_BEARER_PATTERN = re.compile(r"(?i)\bBearer\s+[A-Za-z0-9._~+/-]+=*")
+_DATABASE_URL_PATTERN = re.compile(r"(?i)(postgresql(?:\+\w+)?://)([^:/@\s]+):([^@/\s]+)@")
 
 
 def _normalize_field_name(key: object) -> str:
@@ -53,8 +53,8 @@ def _is_sensitive_key(key: object) -> bool:
 
 def redact_text(value: str) -> str:
     """Redact credentials embedded in log message strings."""
-    redacted = _DATABASE_URL_PATTERN.sub(r"\\1[REDACTED]@", value)
-    redacted = _ASSIGNMENT_PATTERN.sub(r"\\1[REDACTED]", redacted)
+    redacted = _DATABASE_URL_PATTERN.sub(r"\1[REDACTED]@", value)
+    redacted = _ASSIGNMENT_PATTERN.sub(r"\1[REDACTED]", redacted)
     return _BEARER_PATTERN.sub("Bearer [REDACTED]", redacted)
 
 
