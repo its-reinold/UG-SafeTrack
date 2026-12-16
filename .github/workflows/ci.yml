@@ -11,8 +11,24 @@ permissions:
 
 jobs:
   test:
-    name: Health endpoint test
+    name: Health and database readiness tests
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_DB: ug_safetrack_ci
+          POSTGRES_USER: ug_safetrack
+          POSTGRES_PASSWORD: ci_test_only_password
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U ug_safetrack -d ug_safetrack_ci"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      DATABASE_URL: postgresql+psycopg://ug_safetrack:ci_test_only_password@127.0.0.1:5432/ug_safetrack_ci
     steps:
       - name: Check out repository
         uses: actions/checkout@v7
