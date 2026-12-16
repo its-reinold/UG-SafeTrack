@@ -1,7 +1,7 @@
 # Runtime Readiness Foundation
 
 **Milestone:** Platform Readiness Foundation  
-**Status:** Implemented; latest branch head `a706b5421bb7812033889d9abf4d064440b00062` passed PostgreSQL-backed CI run #6 (3 passed). Docker Compose workstation smoke test: NOT RUN.  
+**Status:** Implemented; GitHub Actions run #8 validated PR #2 head `42f913cc2a88905e8f00c7f73822da171ad25abf` with PostgreSQL 17.12 (3 passed). The follow-up commit in this documentation file does not alter application or test code. Docker Compose workstation smoke test: NOT RUN.  
 **Scope:** Runtime probes and database connectivity only. No business models, migrations, or business endpoints are introduced.
 
 ## 1. Health and readiness contracts
@@ -24,14 +24,14 @@ The readiness check is read-only. It does not require a business table, perform 
 
 ## 3. Automated verification
 
-GitHub Actions run #6 for PR #2 validated the current branch head using a disposable PostgreSQL 17 service container (PostgreSQL 17.12). The service health check reported healthy before the Python 3.12 test job ran:
+GitHub Actions run #8 for PR #2 validated head commit `42f913cc2a88905e8f00c7f73822da171ad25abf` using a disposable PostgreSQL 17 service container (PostgreSQL 17.12). The service health check reported healthy before the Python 3.12 test job ran:
 
-- Workflow run: https://github.com/its-reinold/UG-SafeTrack/actions/runs/49705175626
-- Tested branch head: `a706b5421bb7812033889d9abf4d064440b00062`
+- Workflow run: https://github.com/its-reinold/UG-SafeTrack/actions/runs/49705667778
+- Tested commit: `42f913cc2a88905e8f00c7f73822da171ad25abf`
 - Result: `3 passed in 0.53s`
 - Job conclusion: success
 
-The earlier implementation run #4 also passed (`3 passed in 0.50s`) on commit `a338f6ffd411400dbf57cb6f419693baf2681e5d`. A separate local run using an ephemeral SQLite URL returned `3 passed`; it is supplementary request-path coverage only and is not represented as PostgreSQL integration evidence.
+The earlier PostgreSQL-backed runs #4 and #6 also passed. The current follow-up commit that updates this report is documentation-only; no application or test code changed after run #8. A separate local run using an ephemeral SQLite URL returned `3 passed`; it is supplementary request-path coverage only and is not represented as PostgreSQL integration evidence.
 
 The API tests use HTTPX `ASGITransport` instead of Starlette `TestClient`, avoiding the deprecated TestClient/httpx integration that emitted a warning in the prior CI run.
 
