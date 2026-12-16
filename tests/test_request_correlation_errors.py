@@ -136,11 +136,7 @@ def _events(
     capture: _JsonCaptureHandler,
     event_name: str,
 ) -> list[dict[str, object]]:
-    return [
-        payload
-        for payload in capture.payloads
-        if payload.get("event_name") == event_name
-    ]
+    return [payload for payload in capture.payloads if payload.get("event_name") == event_name]
 
 
 def test_unhandled_500_keeps_client_request_id_in_body_header_and_json_log() -> None:
@@ -174,10 +170,7 @@ def test_unhandled_500_keeps_client_request_id_in_body_header_and_json_log() -> 
     assert completion_logs[0]["http_status"] == 500
 
     assert "synthetic-private-exception-message" not in response.text
-    assert all(
-        "synthetic-private-exception-message" not in rendered
-        for rendered in capture.rendered
-    )
+    assert all("synthetic-private-exception-message" not in rendered for rendered in capture.rendered)
 
 
 def test_unhandled_500_uses_generated_request_id_when_client_omits_header() -> None:
