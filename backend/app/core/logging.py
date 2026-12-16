@@ -20,22 +20,42 @@ _SECRET_KEYS = {
     "cookie",
     "set_cookie",
     "api_key",
+    "x_api_key",
     "database_url",
+    "db_url",
     "dsn",
+    "connection_string",
 }
+_SECRET_KEYS_COMPACT = {key.replace("_", "") for key in _SECRET_KEYS}
 _ASSIGNMENT_PATTERN = re.compile(
-    r"(?i)(\b(?:password|passwd|secret|token|authorization|cookie|api[_-]?key|database_url)\b"
-    r"\s*[:=]\s*)(['\"]?)([^\s,;&'\"]+)"
+    r"(?i)(\\b(?:password|passwd|secret|token|access[_\\s-]?token|"
+    r"refresh[_\\s-]?token|authorization|cookie|set[_\\s-]?cookie|"
+    r"x?[_\\s-]?api[_\\s-]?key|database[_\\s-]?url|db[_\\s-]?url|dsn)\\b"
+    r"\\s*[:=]\\s*)(?:Bearer\\s+)?(['\\\"]?)([^\\s,;&'\\\"]+)"
 )
-_BEARER_PATTERN = re.compile(r"(?i)\bBearer\s+[A-Za-z0-9._~+/-]+=*")
-_DATABASE_URL_PATTERN = re.compile(r"(?i)(postgresql(?:\+\w+)?://)([^:/@\s]+):([^@/\s]+)@")
+_BEARER_PATTERN = re.compile(r"(?i)\\bBearer\\s+[A-Za-z0-9._~+/-]+=*")
+_DATABASE_URL_PATTERN = re.compile(r"(?i)(postgresql(?:\\+\\w+)?://)([^:/@\\s]+):([^@/\\s]+)@")
+
+
+def _normalize_field_name(key: object) -> str:
+    """Normalize structured field names before comparing sensitive-key aliases."""
+    return re.sub(r"[^a-z0-9]+", "_", str(key).strip().lower()).strip("_")
+
+
+def _is_sensitive_key(key: object) -> bool:
+    """Return whether a structured field name identifies a credential."""
+    normalized_key = _normalize_field_name(key)
+    return (
+        normalized_key in _SECRET_KEYS
+        or normalized_key.replace("_", "") in _SECRET_KEYS_COMPACT
+    )
 
 
 def redact_text(value: str) -> str:
     """Redact credentials embedded in log message strings."""
-    redacted = _BEARER_PATTERN.sub("Bearer [REDACTED]", value)
-    redacted = _DATABASE_URL_PATTERN.sub(r"\1[REDACTED]@", redacted)
-    return _ASSIGNMENT_PATTERN.sub(r"\1[REDACTED]", redacted)
+    redacted = _DATABASE_URL_PATTERN.sub(r"\\1[REDACTED]@", value)
+    redacted = _ASSIGNMENT_PATTERN.sub(r"\\1[REDACTED]", redacted)
+    return _BEARER_PATTERN.sub("Bearer [REDACTED]", redacted)
 
 
 def redact_sensitive_data(value: Any) -> Any:
@@ -44,8 +64,7 @@ def redact_sensitive_data(value: Any) -> Any:
         result: dict[str, Any] = {}
         for key, item in value.items():
             key_text = str(key)
-            normalized_key = key_text.lower().replace("-", "_")
-            if normalized_key in _SECRET_KEYS:
+            if _is_sensitive_key(key_text):
                 result[key_text] = "[REDACTED]"
             else:
                 result[key_text] = redact_sensitive_data(item)
@@ -78,9 +97,12 @@ class JsonFormatter(logging.Formatter):
         if request_id:
             payload["request_id"] = request_id
 
-        for key, item in record.__dict__.items():
-            if key not in self._STANDARD_FIELDS and not key.startswith("_"):
-                payload[key] = redact_sensitive_data(item)
+        extra_fields = {
+            key: item
+            for key, item in record.__dict__.items()
+            if key not in self._STANDARD_FIELDS and not key.startswith("_")
+        }
+        payload.update(redact_sensitive_data(extra_fields))
 
         return json.dumps(payload, ensure_ascii=True, separators=(",", ":"), default=str)
 
