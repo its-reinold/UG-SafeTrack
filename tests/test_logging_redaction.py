@@ -7,6 +7,7 @@ import logging
 
 from app.core.logging import JsonFormatter
 
+
 def test_json_formatter_redacts_secrets_from_message_and_extra_fields() -> None:
     logger = logging.getLogger("qa.platform.security")
     record = logger.makeRecord(
@@ -31,6 +32,7 @@ def test_json_formatter_redacts_secrets_from_message_and_extra_fields() -> None:
     assert "synthetic-access-token" not in rendered
     assert payload["database_url"] == "[REDACTED]"
     assert payload["access_token"] == "[REDACTED]"
+
 
 def test_json_formatter_redacts_all_required_secret_extra_fields() -> None:
     logger = logging.getLogger("qa.platform.secret-matrix")
@@ -67,6 +69,7 @@ def test_json_formatter_redacts_all_required_secret_extra_fields() -> None:
     )
     for field_name, secret_value in secret_values.items():
         assert secret_value not in str(payload[field_name])
+
 
 def test_json_formatter_redacts_normalized_nested_secret_field_names() -> None:
     logger = logging.getLogger("qa.platform.secret-aliases")
