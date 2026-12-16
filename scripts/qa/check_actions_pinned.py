@@ -13,9 +13,7 @@ FULL_COMMIT_SHA = re.compile(r"^[0-9a-f]{40}$")
 
 def main() -> int:
     """Validate that every third-party/local action reference is immutable."""
-    workflow_files = sorted(
-        (*WORKFLOW_DIR.glob("*.yml"), *WORKFLOW_DIR.glob("*.yaml"))
-    )
+    workflow_files = sorted((*WORKFLOW_DIR.glob("*.yml"), *WORKFLOW_DIR.glob("*.yaml")))
     if not workflow_files:
         print(f"ERROR: no workflow files found under {WORKFLOW_DIR}", file=sys.stderr)
         return 1

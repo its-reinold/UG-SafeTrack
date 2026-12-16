@@ -27,23 +27,14 @@ def main() -> int:
     while time.monotonic() < deadline:
         try:
             status_code, payload = get_json("/ready")
-            if status_code == 200 and payload == {
-                "status": "ready",
-                "dependencies": {"database": "ok"},
-            }:
+            if status_code == 200 and payload == {"status": "ready", "dependencies": {"database": "ok"}}:
                 break
-            last_error = RuntimeError(
-                f"Unexpected /ready response: HTTP {status_code}, {payload!r}"
-            )
+            last_error = RuntimeError(f"Unexpected /ready response: HTTP {status_code}, {payload!r}")
         except (HTTPError, URLError, TimeoutError, OSError, ValueError) as exc:
             last_error = exc
         time.sleep(1)
     else:
-        print(
-            f"FAIL: /ready did not succeed within {STARTUP_TIMEOUT_SECONDS}s: "
-            f"{last_error!r}",
-            file=sys.stderr,
-        )
+        print(f"FAIL: /ready did not succeed within {STARTUP_TIMEOUT_SECONDS}s: {last_error!r}", file=sys.stderr)
         return 1
 
     try:
@@ -53,10 +44,7 @@ def main() -> int:
         return 1
 
     if status_code != 200 or payload != {"status": "ok"}:
-        print(
-            f"FAIL: unexpected /health response: HTTP {status_code}, {payload!r}",
-            file=sys.stderr,
-        )
+        print(f"FAIL: unexpected /health response: HTTP {status_code}, {payload!r}", file=sys.stderr)
         return 1
 
     print("PASS: Docker Compose backend /ready returned PostgreSQL-ready.")
