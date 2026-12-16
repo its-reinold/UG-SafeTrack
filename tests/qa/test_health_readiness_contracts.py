@@ -68,3 +68,13 @@ def test_configured_database_session_executes_a_real_query() -> None:
         result = session.execute(text("SELECT 1")).scalar_one()
 
     assert result == 1
+
+
+def test_application_lifespan_startup_and_shutdown_completes() -> None:
+    import asyncio
+
+    async def exercise_lifespan() -> None:
+        async with app.router.lifespan_context(app):
+            assert app.router is not None
+
+    asyncio.run(exercise_lifespan())
