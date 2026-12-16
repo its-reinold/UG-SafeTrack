@@ -5,7 +5,8 @@
 **Implementation head under test:** `074ac63f41bfd30e799a02c115af096cd2843ad5`  
 **QA PR:** #6 — `test: independently verify platform foundation 00.1`  
 **QA branch:** `test/qa-platform-foundation-00-1`  
-**QA commit under test:** `7a8d75fdfc6abca549bc9412c278d820bd6b371c`  
+**Final QA branch HEAD:** `5c942e0af8534d597763fcb1d0bf7d4b0df36dc1`  
+**Implementation/test-code revision independently exercised:** `7a8d75fdfc6abca549bc9412c278d820bd6b371c` (later QA-head commits only updated this report and removed the temporary workflow syntax probe)  
 **QA authority:** GPT 02 — independent verification
 
 ## 1. Scope and boundary
@@ -63,24 +64,34 @@ Every independent QA workflow job has an explicit timeout, least-privilege `cont
 ## 4. Execution evidence
 
 **Implementation-agent evidence (separate from independent QA):**
-- Run #31: https://github.com/its-reinold/UG-SafeTrack/actions/runs/49711102650 — SUCCESS on implementation SHA `074ac63f41bfd30e799a02c115af096cd2843ad5`.
+- Original implementation run #31: https://github.com/its-reinold/UG-SafeTrack/actions/runs/49711102650 — SUCCESS on implementation SHA `074ac63f41bfd30e799a02c115af096cd2843ad5`.
 - PostgreSQL 17.12: 11 implementation tests passed in 0.76 seconds.
 - Compose startup/readiness probes passed.
 
-**Independent GPT 02 evidence on QA commit `7a8d75fdfc6abca549bc9412c278d820bd6b371c`:**
-- Push run #32: https://github.com/its-reinold/UG-SafeTrack/actions/runs/49713282964 — FAILURE because G03 and G04 retain the failing QA-00-005 regression.
-- PR run #32: https://github.com/its-reinold/UG-SafeTrack/actions/runs/49713288707 — FAILURE for the same G03/G04 regression.
-- G01/G02: Ruff formatting and lint passed; mypy reported no issues in 10 source files; 15 full-SHA action references passed.
-- G03: 1 failed, 11 passed. The single failure is QA-00-005.
-- G04: PostgreSQL 17.12 service; 1 failed, 13 passed. The single failure is QA-00-005.
-- G06: Bandit passed; pip-audit reported no known vulnerabilities; Gitleaks reported no leaks.
-- G07: Docker Compose config/build/start/cleanup passed. The runtime script confirmed backend UID 999, backend binding `127.0.0.1:18080`, PostgreSQL binding `127.0.0.1:15432`, and expected `GET /health` and `GET /ready` responses.
+**Independent GPT 02 evidence:**
+- Final QA push run #49713636130: https://github.com/its-reinold/UG-SafeTrack/actions/runs/49713636130 — FAILURE on final QA branch HEAD `5c942e0af8534d597763fcb1d0bf7d4b0df36dc1`.
+- Pull-request baseline CI run #49713644823: https://github.com/its-reinold/UG-SafeTrack/actions/runs/49713644823 — FAILURE on the same QA head; Compose sub-job passed, backend/PostgreSQL suite failed on QA-00-005.
+- G01/G02: PASS — Ruff format/lint; mypy reports no issues in 10 backend source files; action-pin policy passes.
+- G03: FAIL — 1 failed, 11 passed. The only failure is `test_json_formatter_redacts_secrets_from_message_and_extra_fields`.
+- G04: FAIL — PostgreSQL 17.12; 1 failed, 13 passed. The only failure is the same QA-00-005 regression.
+- G06: PASS — Bandit passed; pip-audit reported no known vulnerabilities; Gitleaks reported no leaks.
+- G07: PASS — Compose config/build/start/cleanup; backend runs as UID 999 (non-root); backend binding is `127.0.0.1:18080`; PostgreSQL binding is `127.0.0.1:15432`; `GET /health` and PostgreSQL-backed `GET /ready` return expected responses.
 
-Both independent workflow events reproduce the same failing regression. This is an intentional red QA result, not a test skip or softened quality gate.
+The G03 and G04 assertions are intentionally retained. The same failure is reproduced on both isolated unit execution and real PostgreSQL. No test was skipped or weakened to manufacture a green result.
 
-The developer workstation Compose smoke remains NOT RUN. GitHub-hosted runner evidence does not establish the owner workstation runtime.
+The developer workstation Compose smoke remains NOT RUN. GitHub-hosted runner evidence does not establish the owner workstation environment.
 
-## 5. Explicit non-claims and blockers
+## 5. Governance coordination and merge status
+
+- PR #5 was merged into `chore/stage-0-governance-and-docs` at `2026-12-16T03:52:32Z`, producing merge commit `06d5e8b6fe319e66ce57d22e5b67dc7c8a3f93bc`.
+- The independent QA push run #49713282964 had completed with G03/G04 failure at `03:50:55Z`.
+- GPT 02 posted finding QA-00-005 to PR #5 at `03:52:08Z`; PR #5 was merged 24 seconds after that comment.
+- GPT 02 did not perform a revert. The merge only advanced the governance branch; `main` remains at `70d4623d64d6d7ee84b2776f351fd92897732547`, and PR #1 remains Draft.
+- This merge is not an independent QA acceptance. QA-00-005 remains OPEN/FAIL. PR #6 remains Draft as the independent QA handoff.
+
+This sequence must be considered in milestone governance review: a CI-green implementation job did not include the independent structured-log regression that subsequently failed. The project must not treat the Stage 00.1 milestone as accepted while QA-00-005 remains unresolved.
+
+## 6. Explicit non-claims and blockers
 
 A passing platform foundation subset does not accept Stage 01, business schema, migrations, authentication, RBAC, business event processing, simulator, frontend, or production release.
 
