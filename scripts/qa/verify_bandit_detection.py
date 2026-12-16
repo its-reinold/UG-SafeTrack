@@ -9,13 +9,13 @@ import tempfile
 from pathlib import Path
 
 
-SYNTHETIC_VULNERABLE_SOURCE = '''\
+SYNTHETIC_VULNERABLE_SOURCE = """\
 import subprocess
 
 
 def synthetic_probe() -> None:
     subprocess.run("echo GPT02_SYNTHETIC_BANDIT_PROBE", shell=True, check=False)
-'''
+"""
 
 
 def main() -> int:
