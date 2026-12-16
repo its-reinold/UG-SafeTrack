@@ -48,6 +48,11 @@ jobs:
       - name: Check formatting
         run: python -m ruff format --check backend tests
 
+      - name: Show exact import-order fixes
+        run: >-
+          python -m ruff check --select I --fix --diff
+          backend/app/core/logging.py backend/app/core/request_context.py || true
+
       - name: Lint
         run: python -m ruff check backend tests
 
