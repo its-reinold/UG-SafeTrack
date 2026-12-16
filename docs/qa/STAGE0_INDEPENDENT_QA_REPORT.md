@@ -102,7 +102,7 @@ The complete 22-row acceptance matrix is recorded in docs/qa/STAGE0_QA_ACCEPTANC
 
 Summary:
 
-- PASS: 18 checks supported by static evidence or exact-target developer CI.
+- PASS: 19 checks supported by static evidence or exact-target developer CI.
 - FAIL: 1 check — validation report accuracy (D-001).
 - BLOCKED: 1 check — GPT-02 local test execution.
 - NOT VERIFIED: 1 check — full successful-run application log dump.
