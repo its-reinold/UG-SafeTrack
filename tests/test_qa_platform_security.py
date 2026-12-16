@@ -75,7 +75,6 @@ def test_concurrent_requests_keep_their_own_correlation_ids() -> None:
     assert second.headers["x-request-id"] == "qa-request-b"
 
 
-
 def test_json_formatter_redacts_all_required_secret_extra_fields() -> None:
     logger = logging.getLogger("qa.platform.secret-matrix")
     secret_values = {
@@ -86,8 +85,7 @@ def test_json_formatter_redacts_all_required_secret_extra_fields() -> None:
         "cookie": "synthetic-cookie-matrix",
         "api_key": "synthetic-api-key-matrix",
         "database_url": (
-            "postgresql+psycopg://qa:synthetic-db-url-password-matrix"
-            "@localhost:5432/qa"
+            "postgresql+psycopg://qa:synthetic-db-url-password-matrix@localhost:5432/qa"
         ),
     }
     record = logger.makeRecord(
@@ -171,9 +169,7 @@ def test_unhandled_exception_returns_safe_response_and_structured_log(
 
     assert response.status_code == 500
     assert response.json()["error"]["code"] == "INTERNAL_ERROR"
-    assert response.json()["error"]["message"] == (
-        "An unexpected server error occurred."
-    )
+    assert response.json()["error"]["message"] == ("An unexpected server error occurred.")
     assert response.json()["error"]["request_id"] == "qa-exception-request"
     assert response.headers["x-request-id"] == "qa-exception-request"
     assert "synthetic-exception-secret" not in response.text
@@ -182,7 +178,6 @@ def test_unhandled_exception_returns_safe_response_and_structured_log(
     exception_record = next(
         record
         for record in caplog.records
-        if getattr(record, "event_name", None)
-        == "unhandled_application_exception"
+        if getattr(record, "event_name", None) == "unhandled_application_exception"
     )
     assert getattr(exception_record, "exception_type", None) == "RuntimeError"
