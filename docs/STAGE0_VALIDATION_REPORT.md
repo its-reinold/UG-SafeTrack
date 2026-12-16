@@ -54,7 +54,7 @@ The governance/documentation work is developed on a separate branch and must be 
 | Five-layer architecture documented | PASS | docs/ARCHITECTURE.md |
 | Docker Compose YAML syntax | PASS (historical local evidence) | Previous validation report records PyYAML parsing; not rerun as part of this read-only remote inspection |
 | CI workflow YAML syntax | PASS (historical local evidence) | Previous validation report records PyYAML parsing; not rerun as part of this read-only remote inspection |
-| pytest health endpoint | PASS (remote CI) | GitHub Actions run below completed successfully; workflow runs python -m pytest -q |
+| pytest health endpoint | PASS (remote CI) | Baseline run #1 and governance PR run #2 both completed successfully; run #2 reported 1 passed, 1 warning |
 | Remote GitHub Actions run | PASS | Run #1, conclusion success, commit 70d4623d64d6d7ee84b2776f351fd92897732547 |
 | Test count in current CI workflow | 1 test | Workflow has one test file, tests/test_health.py; successful job ran the pytest step |
 | Docker Compose runtime | NOT RUN in this review | No new container startup evidence collected in this review |
@@ -72,6 +72,16 @@ The governance/documentation work is developed on a separate branch and must be 
 - Job: Health endpoint test
 - Conclusion: success
 - Steps: checkout, Python setup, dependency installation, pytest — completed successfully.
+
+The governance pull request also triggered a separate successful CI run:
+
+- Workflow run: [Stage 0 CI run #2](https://github.com/its-reinold/UG-SafeTrack/actions/runs/49703279060)
+- Event: pull_request
+- Head commit: c5e412f142246c5c99dc17ff3715ae418bd89598
+- Job: Health endpoint test
+- Result: 1 passed, 1 warning.
+
+The warning is a Starlette deprecation warning from the current FastAPI/Starlette test-client dependency combination: the installed Starlette test client reports that using httpx is deprecated and recommends httpx2. The test is passing, but the dependency compatibility should be reviewed in a dedicated tooling change; it is not silently treated as resolved.
 
 The CI evidence proves the single health test passed on that commit. It does not prove Docker runtime, database connectivity, or any unfinished business capability.
 
