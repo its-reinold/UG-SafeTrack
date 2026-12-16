@@ -68,7 +68,7 @@ def test_stage0_database_does_not_contain_business_tables() -> None:
     )
 
     with engine.connect() as connection:
-        existing = connection.execute(
+        result = connection.execute(
             text(
                 "SELECT table_name FROM information_schema.tables "
                 "WHERE table_schema = 'public' AND table_name IN "
@@ -76,6 +76,7 @@ def test_stage0_database_does_not_contain_business_tables() -> None:
                 "'checkpoints', 'access_events', 'tracking_events', 'incidents', "
                 "'incident_personnel', 'audit_logs')"
             )
-        ).scalars().all()
+        )
+        existing = result.scalars().all()
 
     assert set(existing).isdisjoint(business_tables)
