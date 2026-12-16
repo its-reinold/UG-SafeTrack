@@ -73,3 +73,116 @@ def test_concurrent_requests_keep_their_own_correlation_ids() -> None:
     assert second.status_code == 200
     assert first.headers["x-request-id"] == "qa-request-a"
     assert second.headers["x-request-id"] == "qa-request-b"
+
+
+
+def test_json_formatter_redacts_all_required_secret_extra_fields() -> None:
+    logger = logging.getLogger("qa.platform.secret-matrix")
+    secret_values = {
+        "access_token": "synthetic-access-token-matrix",
+        "refresh_token": "synthetic-refresh-token-matrix",
+        "password": "synthetic-password-matrix",
+        "authorization": "synthetic-authorization-matrix",
+        "cookie": "synthetic-cookie-matrix",
+        "api_key": "synthetic-api-key-matrix",
+        "database_url": (
+            "postgresql+psycopg://qa:synthetic-db-url-password-matrix"
+            "@localhost:5432/qa"
+        ),
+    }
+    record = logger.makeRecord(
+        name=logger.name,
+        level=logging.ERROR,
+        fn=__file__,
+        lno=1,
+        msg="synthetic structured secret matrix",
+        args=(),
+        exc_info=None,
+        extra=secret_values,
+    )
+
+    rendered = JsonFormatter().format(record)
+    payload = json.loads(rendered)
+
+    for field_name, secret_value in secret_values.items():
+        assert secret_value not in rendered, (
+            f"secret value for {field_name!r} leaked in JSON log output"
+        )
+        assert secret_value not in str(payload[field_name])
+
+
+def test_json_formatter_preserves_safe_structured_fields() -> None:
+    logger = logging.getLogger("qa.platform.structured")
+    record = logger.makeRecord(
+        name=logger.name,
+        level=logging.ERROR,
+        fn=__file__,
+        lno=1,
+        msg="unhandled_application_exception",
+        args=(),
+        exc_info=None,
+        extra={
+            "event_name": "unhandled_application_exception",
+            "exception_type": "RuntimeError",
+            "http_status": 500,
+        },
+    )
+
+    payload = json.loads(JsonFormatter().format(record))
+
+    assert payload["event_name"] == "unhandled_application_exception"
+    assert payload["exception_type"] == "RuntimeError"
+    assert payload["http_status"] == 500
+
+
+def test_unhandled_exception_returns_safe_response_and_structured_log(
+    caplog,
+) -> None:
+    from fastapi import FastAPI
+
+    from app.core.exceptions import register_exception_handlers
+    from app.core.request_context import RequestContextMiddleware
+
+    qa_app = FastAPI()
+    qa_app.add_middleware(RequestContextMiddleware)
+    register_exception_handlers(qa_app)
+
+    @qa_app.get("/qa-unhandled-exception")
+    async def raise_unhandled_exception() -> None:
+        raise RuntimeError("synthetic-exception-secret")
+
+    caplog.set_level(logging.ERROR, logger="app.core.exceptions")
+
+    async def send_request() -> httpx.Response:
+        transport = httpx.ASGITransport(
+            app=qa_app,
+            raise_app_exceptions=False,
+        )
+        async with httpx.AsyncClient(
+            transport=transport,
+            base_url="http://testserver",
+        ) as client:
+            return await client.get(
+                "/qa-unhandled-exception",
+                headers={"X-Request-ID": "qa-exception-request"},
+            )
+
+    response = asyncio.run(send_request())
+
+    assert response.status_code == 500
+    assert response.json()["error"]["code"] == "INTERNAL_ERROR"
+    assert response.json()["error"]["message"] == (
+        "An unexpected server error occurred."
+    )
+    assert response.json()["error"]["request_id"] == "qa-exception-request"
+    assert response.headers["x-request-id"] == "qa-exception-request"
+    assert "synthetic-exception-secret" not in response.text
+    assert "synthetic-exception-secret" not in caplog.text
+
+    exception_record = next(
+        record
+        for record in caplog.records
+        if getattr(record, "event_name", None)
+        == "unhandled_application_exception"
+    )
+    assert getattr(exception_record, "exception_type", None) == "RuntimeError"
