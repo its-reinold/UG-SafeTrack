@@ -45,6 +45,18 @@ The sample credentials are disposable local development values only. Never commi
 - `GET /ready` executes a read-only `SELECT 1`. It returns HTTP 503 if the database cannot be reached.
 - Both endpoints return a correlation ID in `X-Request-ID`.
 
+## Foundation CI evidence
+
+The implementation branch passed GitHub Actions [run #30](https://github.com/its-reinold/UG-SafeTrack/actions/runs/49710766888) on commit `ffe77c86add0ca293ba058537ebc0ab12aa7293b`:
+
+- Ruff format check: PASS.
+- Ruff lint: PASS.
+- Strict mypy: PASS.
+- PostgreSQL 17.12 integration test job: **11 passed in 0.50s**.
+- Docker Compose configuration, non-root backend image build, clean stack startup, `/health` and PostgreSQL-backed `/ready` HTTP 200 responses, and stack cleanup: PASS.
+
+This validates the foundation scope only. It does not validate future business workflows, authentication/RBAC, business migrations, or production deployment. A Docker Compose run on the developer's own workstation is still NOT RUN; the Compose evidence above is from GitHub Actions.
+
 ## Development and safety boundaries
 
 - Follow `docs/DEVELOPMENT_WORKFLOW.md` and `docs/IMPLEMENTATION_ROADMAP.md`.

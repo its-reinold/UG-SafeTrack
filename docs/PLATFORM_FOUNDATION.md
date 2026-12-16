@@ -39,9 +39,22 @@ Application logs are JSON. Common credential fields and credential-like message 
 - `.dockerignore` excludes local environment files, virtual environments, caches, and Git metadata.
 - The Compose backend health check waits on database readiness.
 
-## Validation
+## Validation evidence
 
-CI is configured to run Ruff format/check, mypy, pytest against a PostgreSQL 17 service container, Compose syntax validation, and a backend image build. This document must be updated with the actual workflow run and outputs after CI executes. A green test job alone is not represented as proof of the full Compose runtime unless the Compose smoke test is also run.
+GitHub Actions [run #30](https://github.com/its-reinold/UG-SafeTrack/actions/runs/49710766888) validated commit `ffe77c86add0ca293ba058537ebc0ab12aa7293b` and completed successfully:
+
+- Ruff formatting check: PASS.
+- Ruff lint: PASS.
+- Strict mypy for `backend/app`: PASS.
+- PostgreSQL 17.12 integration suite: **11 passed in 0.50s**.
+- Compose configuration validation: PASS.
+- Non-root backend image build and clean Compose startup: PASS.
+- Live `GET /health` and PostgreSQL-backed `GET /ready` probes returned their expected HTTP 200 payloads: PASS.
+- Compose cleanup and volume removal: PASS.
+
+The developer-workstation Compose smoke test is NOT RUN because Docker is unavailable in the implementation execution environment. CI validates the Compose runtime on a GitHub-hosted runner; it does not establish that the stack was run on the Project Owner's workstation.
+
+These results apply only to the platform foundation. They do not imply business schema, authentication, RBAC, access/tracking/incident workflows, simulator, frontend, or production readiness.
 
 ## Explicit exclusions and approval gates
 
