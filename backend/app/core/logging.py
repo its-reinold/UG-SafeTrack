@@ -2,11 +2,11 @@
 
 from __future__ import annotations
 
+from collections.abc import Mapping, Sequence
+from datetime import UTC, datetime
 import json
 import logging
 import re
-from collections.abc import Mapping, Sequence
-from datetime import datetime, timezone
 from typing import Any
 
 
@@ -68,7 +68,7 @@ class JsonFormatter(logging.Formatter):
 
     def format(self, record: logging.LogRecord) -> str:
         payload: dict[str, Any] = {
-            "timestamp": datetime.now(timezone.utc).isoformat(),
+            "timestamp": datetime.now(UTC).isoformat(),
             "level": record.levelname,
             "logger": record.name,
             "message": redact_text(record.getMessage()),
@@ -86,13 +86,18 @@ class JsonFormatter(logging.Formatter):
         return json.dumps(payload, ensure_ascii=True, separators=(",", ":"), default=str)
 
 
+class _JsonStreamHandler(logging.StreamHandler):
+    """Marker handler used to avoid installing duplicate JSON handlers."""
+
+    _ug_safetrack_json = True
+
+
 def configure_logging(level: str) -> None:
     """Install one JSON stream handler on the root logger."""
     root_logger = logging.getLogger()
-    if not any(getattr(handler, "_ug_safetrack_json", False) for handler in root_logger.handlers):
-        handler = logging.StreamHandler()
+    if not any(isinstance(handler, _JsonStreamHandler) for handler in root_logger.handlers):
+        handler = _JsonStreamHandler()
         handler.setFormatter(JsonFormatter())
-        setattr(handler, "_ug_safetrack_json", True)
         root_logger.addHandler(handler)
     root_logger.setLevel(level)
 

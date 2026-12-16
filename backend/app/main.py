@@ -1,6 +1,7 @@
 """UG-SafeTrack FastAPI application and infrastructure health probes."""
 
 import logging
+from typing import Annotated
 
 from fastapi import Depends, FastAPI, HTTPException
 from sqlalchemy import text
@@ -39,7 +40,7 @@ def health() -> dict[str, str]:
 
 
 @app.get("/ready", tags=["health"])
-def readiness(database: Session = Depends(get_db)) -> dict[str, object]:
+def readiness(database: Annotated[Session, Depends(get_db)]) -> dict[str, object]:
     """Report readiness only after the configured database executes a query."""
     try:
         database.execute(text("SELECT 1")).scalar_one()
