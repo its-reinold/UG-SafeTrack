@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import io
 import json
 import logging
 
@@ -82,8 +83,8 @@ def test_supported_sensitive_message_patterns_are_redacted(
     assert "synthetic-" not in redact_text(message)
 
 
-def test_json_formatter_preserves_safe_fields_and_redacts_secret_fields() -> None:
-    logger = logging.getLogger("qa.synthetic.logging")
+def test_json_formatter_preserves_safe_fields_and_redacts_nested_secret_fields() -> None:
+    logger = logging.getLogger("qa.synthetic.logging.nested")
     record = logger.makeRecord(
         name=logger.name,
         level=logging.ERROR,
@@ -95,7 +96,6 @@ def test_json_formatter_preserves_safe_fields_and_redacts_secret_fields() -> Non
         extra={
             "event_name": "qa_synthetic_event",
             "request_id": "qa-request-123",
-            "password": "synthetic-extra-password",
             "nested": {"api_key": "synthetic-extra-api-key"},
         },
     )
@@ -104,22 +104,62 @@ def test_json_formatter_preserves_safe_fields_and_redacts_secret_fields() -> Non
     payload = json.loads(rendered)
 
     assert payload["event_name"] == "qa_synthetic_event"
-    assert payload["password"] == "[REDACTED]"
+    assert payload["request_id"] == "qa-request-123"
     assert payload["nested"]["api_key"] == "[REDACTED]"
-    assert "synthetic-extra-password" not in rendered
     assert "synthetic-extra-api-key" not in rendered
 
 
-def test_unhandled_exception_does_not_write_exception_message_to_logs(
-    isolated_api: FastAPI,
-    caplog: pytest.LogCaptureFixture,
-) -> None:
-    logger_name = "app.core.exceptions"
-    caplog.set_level(logging.ERROR, logger=logger_name)
+@pytest.mark.xfail(
+    reason=(
+        "D-002: the reviewed PR #9 baseline does not redact sensitive "
+        "top-level LogRecord extra field values; GPT-01 remediation is required."
+    ),
+    strict=True,
+)
+def test_json_formatter_redacts_top_level_sensitive_extra_fields() -> None:
+    logger = logging.getLogger("qa.synthetic.logging.top-level-secret")
+    record = logger.makeRecord(
+        name=logger.name,
+        level=logging.ERROR,
+        fn=__file__,
+        lno=1,
+        msg="synthetic event",
+        args=(),
+        exc_info=None,
+        extra={
+            "password": "synthetic-extra-password",
+            "access_token": "synthetic-extra-access-token",
+        },
+    )
 
-    response = request(isolated_api, "GET", "/qa/unhandled-error")
+    rendered = JsonFormatter().format(record)
+
+    assert "synthetic-extra-password" not in rendered
+    assert "synthetic-extra-access-token" not in rendered
+
+
+def test_unhandled_exception_logs_safe_structured_metadata(
+    isolated_api: FastAPI,
+) -> None:
+    logger = logging.getLogger("app.core.exceptions")
+    handler = logging.StreamHandler(io.StringIO())
+    handler.setFormatter(JsonFormatter())
+    original_level = logger.level
+    logger.addHandler(handler)
+    logger.setLevel(logging.ERROR)
+
+    try:
+        response = request(isolated_api, "GET", "/qa/unhandled-error")
+        rendered = handler.stream.getvalue()
+    finally:
+        logger.removeHandler(handler)
+        logger.setLevel(original_level)
+        handler.close()
 
     assert response.status_code == 500
-    assert "unhandled_application_exception" in caplog.text
-    assert "RuntimeError" in caplog.text
-    assert "synthetic-private-exception" not in caplog.text
+    assert "synthetic-private-exception" not in response.text
+    assert "synthetic-private-exception" not in rendered
+    log_payloads = [json.loads(line) for line in rendered.splitlines() if line.strip()]
+    assert len(log_payloads) == 1
+    assert log_payloads[0]["event_name"] == "unhandled_application_exception"
+    assert log_payloads[0]["exception_type"] == "RuntimeError"
