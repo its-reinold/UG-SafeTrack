@@ -7,7 +7,7 @@ import sys
 from pathlib import Path
 
 WORKFLOW_DIR = Path(".github/workflows")
-USES_PATTERN = re.compile(r"^\s*uses:\s*([^\s]+)@([^\s#]+)", re.MULTILINE)
+USES_PATTERN = re.compile(r"^\s*(?:-\s*)?uses:\s*([^\s]+)@([^\s#]+)", re.MULTILINE)
 FULL_COMMIT_SHA = re.compile(r"^[0-9a-f]{40}$")
 
 
