@@ -1,6 +1,6 @@
 # UG-SafeTrack — Stage 0 Independent QA Report
 
-- Task ID: UGST-QA-STAGE0-RECONCILIATION-004
+- Task ID: UGST-GPT02-FULL-QA-ENGINEERING-005 (baseline review originated under UGST-QA-STAGE0-RECONCILIATION-004)
 - QA role: GPT-02 — Independent QA Engineer
 - Repository: https://github.com/its-reinold/UG-SafeTrack
 - Implementation PR: https://github.com/its-reinold/UG-SafeTrack/pull/9
@@ -10,7 +10,7 @@
 - Canonical base SHA: 06d5e8b6fe319e66ce57d22e5b67dc7c8a3f93bc
 - QA branch: qa/gpt02-stage0-reconciliation-8156122
 - Review date: 16 December 2026
-- QA report status: COMPLETE WITH EXECUTION LIMITATIONS
+- QA report status: BASELINE REVIEW COMPLETE; QA AUTOMATION IMPLEMENTED; FINAL CI RETEST PENDING
 
 ## 1. Executive Summary
 
@@ -98,15 +98,14 @@ The PR diff contains no business feature, business ORM model, database migration
 
 ## 5. Acceptance Matrix Results
 
-The complete 22-row acceptance matrix is recorded in docs/qa/STAGE0_QA_ACCEPTANCE_MATRIX.md.
+The complete 24-row acceptance matrix is recorded in docs/qa/STAGE0_QA_ACCEPTANCE_MATRIX.md.
 
 Summary:
 
-- PASS: 19 checks supported by static evidence or exact-target developer CI.
-- FAIL: 1 check — validation report accuracy (D-001).
+- PASS: 20 checks supported by static evidence or completed QA test jobs.
+- FAIL: 2 checks — validation report accuracy (D-001) and top-level secret redaction (D-002).
 - BLOCKED: 1 check — GPT-02 local test execution.
 - NOT VERIFIED: 1 check — full successful-run application log dump.
-- Remaining check count includes separate README/source consistency and scope checks.
 
 The counts above classify evidence, not a claim that every dynamic check was independently executed.
 
@@ -219,9 +218,10 @@ GPT-02 did not update docs/STAGE0_VALIDATION_REPORT.md because it is GPT-01-owne
 
 ## 10. Defects and Severity
 
-One active PR #9 documentation defect was recorded:
+Two active defects affect the reviewed baseline:
 
 - D-001 — MEDIUM — OPEN: final PR #9 head, run #49730638642, and current PR state are missing from the validation report.
+- D-002 — CRITICAL — OPEN: the baseline JsonFormatter emits top-level sensitive LogRecord extra-field values without key-aware redaction.
 
 No implementation-code defect was observed in the three changed files during static inspection. This does not close D-001 or convert blocked local execution into PASS.
 
@@ -278,22 +278,22 @@ The PR #9 CI PASS does not approve Stage 0 governance or authorize a business mi
 | Define network folder owner and scope | Project Owner / Engineering Manager | Roadmap ownership and acceptance entry | OPEN |
 | Re-run independent dynamic tests in a Python 3.12 and Docker-capable environment | GPT-02 | Exact-SHA test outputs and runtime details | BLOCKED BY ENVIRONMENT |
 
-GPT-02 will retest D-001 after GPT-01 publishes the correction. No source-code corrective action is assigned because no implementation-code defect was observed.
+GPT-02 will retest D-001 after GPT-01 publishes the correction and will retest D-002 against the integrated key-aware logging correction. The candidate fix is in the separate PR #7/PR #8 stream; GPT-02 did not change production logging code.
 
 ## 15. Final Independent QA Verdict
 
 ### A. PR #9 implementation QA
 
-**BLOCKED.**
+**FAIL — exact reviewed platform baseline.**
 
 Supporting evidence:
-- Actual changed-file scope matches the assignment.
-- README and Docker ignore changes pass static review.
-- Exact-target PR workflow run #49730638642 is successful and both CI jobs pass.
-- One MEDIUM documentation defect remains open in docs/STAGE0_VALIDATION_REPORT.md.
-- GPT-02 local pytest/Ruff/mypy/Docker execution could not be performed due to unavailable GitHub DNS, Python 3.13.5 instead of Python 3.12, and absent Docker CLI.
+- Actual PR #9 changed-file scope matches the assignment, and README/.dockerignore pass static review.
+- Exact-target developer workflow #49730638642 is successful.
+- The new GPT-02 suite reproduces D-002: top-level sensitive logging extras are not redacted. The strict XFAIL keeps this known baseline defect visible.
+- D-001 remains open because the GPT-01 validation report is inaccurate/incomplete at the reviewed head.
+- GPT-02 test jobs execute on GitHub-hosted CI, but local pytest/Ruff/mypy/Docker execution remains unavailable due to DNS, local Python 3.13.5, and absent Docker CLI.
 
-This is a verification/evidence blocker, not a claim that the application code is failing. Reassess after D-001 is corrected and independent dynamic tests can run.
+This verdict is about the exact reviewed baseline and inherited platform controls. It does not claim D-002 was introduced by PR #9's three changed files.
 
 ### B. Overall Stage 0 governance and Phase 03 readiness
 
@@ -304,6 +304,7 @@ OD-01 through OD-09 and cross-cutting architecture contracts are not approved. T
 ### Governance confirmations
 
 - PR #9 remains OPEN — DRAFT — NOT MERGED.
+- PR #10 (GPT-02 full QA automation) remains OPEN — DRAFT — NOT MERGED.
 - PR #3 remains OPEN — DRAFT — NOT MERGED.
 - PR #8 remains OPEN — DRAFT — NOT MERGED and separate from this QA stream.
 - main was not modified.
@@ -312,3 +313,38 @@ OD-01 through OD-09 and cross-cutting architecture contracts are not approved. T
 - No database migration, business feature, or license was created or selected.
 - No ADR or OD was approved by GPT-02.
 - Phase 03 remains BLOCKED.
+
+## GPT-02 Full QA Engineering Addendum — 16 December 2026
+
+### Automated QA infrastructure delivered
+
+PR #10 contains QA-owned test files and automation only. It is based on the exact PR #9 head 8156122dad41a4dc278ba7feac24ccefdf1b67b0.
+
+- Added isolated FastAPI fixtures and reusable ASGI client helpers.
+- Added configuration tests for defaults, supported APP_ENV/LOG_LEVEL values, missing and invalid DATABASE_URL, and safe error rendering.
+- Added health/readiness tests for liveness without DB dependency, database success/failure, safe 503 mapping, real session SELECT, and application lifespan startup/shutdown.
+- Added request-context tests for generated/accepted/rejected/oversized IDs, response/error correlation, validation privacy, and concurrent request isolation.
+- Added structured logging tests for nested sensitive fields, bearer/password/DSN/database URL patterns, exception metadata, and top-level LogRecord extra fields.
+- Added PostgreSQL 17 tests for actual connectivity, transaction rollback, and the absence of business tables during Stage 0.
+- Added a Python 3.12/database-dialect preflight, JUnit XML and coverage runner, immutable Actions SHA validator, Bandit synthetic-finding self-test, and container runtime smoke verifier.
+- Added a separate QA workflow with static, SQLite, PostgreSQL, security, and Docker Compose jobs. Security scans include Bandit, pip-audit, and Gitleaks; the Bandit self-test expects B602 from a temporary synthetic unsafe sample. Container cleanup is configured with if: always().
+
+### Test execution evidence
+
+Run #49853600710 on the QA branch reported 55 passed, 3 deselected, and 1 strict XFAIL on SQLite (backend/app coverage 97%), and 58 passed with 1 strict XFAIL on PostgreSQL 17 (backend/app coverage 95%). The strict XFAIL is D-002 on the original PR #9 baseline.
+
+The initial QA workflow run #49853081725 exposed the top-level redaction leak with a failing synthetic assertion. The subsequent run #49853600710 demonstrated the regression is isolated as a strict XFAIL. The test harness exception-log assertion was also corrected to capture the actual JsonFormatter output instead of relying on pytest's default caplog formatter.
+
+Ruff import ordering failures were identified in the QA-owned tests and corrected in later commits. The latest workflow now adds separate security and Compose jobs; its final clean run remains required before accepting the QA infrastructure itself.
+
+### PR #8 retest remains a separate stream
+
+PR #8 remains OPEN — DRAFT — NOT MERGED and is based on PR #7 candidate SHA 303dbc5c16b44f08f5be86eead9b5a4b4a56cab4. Run #49721661527 reported 31 unit tests and 33 PostgreSQL tests passing; its security job completed Bandit, pip-audit (no known vulnerabilities), and Gitleaks (no leaks detected); its Compose runtime/hardening smoke passed. These results apply only to the PR #7/PR #8 candidate tree and are not evidence that D-002 is fixed in PR #9.
+
+### Updated independent verdict
+
+- PR #9 exact platform baseline: FAIL because D-002 is CRITICAL and D-001 remains MEDIUM/OPEN. The direct three-file PR #9 change set remains in its expected scope and CI run #49730638642 is green.
+- GPT-02 local execution remains BLOCKED by unavailable GitHub DNS, local Python 3.13.5, and absent Docker CLI. Hosted CI test execution is reported separately and accurately.
+- Overall Stage 0 governance and Phase 03 readiness remain BLOCKED. OD-01 through OD-09 and required architecture/API/RBAC decisions remain unapproved.
+
+- PR #10 must remain OPEN — DRAFT — NOT MERGED. No implementation file, main branch, migration, business feature, ADR, or OD approval was modified by GPT-02.
