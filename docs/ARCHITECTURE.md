@@ -5,7 +5,7 @@
 | Layer | Name | Responsibility | Stage 0 status |
 |---|---|---|---|
 | L1 | Frontend Web Application | Browser-based client using HTML, CSS, and vanilla JavaScript | Folder/documentation placeholder only; no UI |
-| L2 | REST API and Backend Services | FastAPI service boundary and HTTP endpoints | Minimal `GET /health` only |
+| L2 | REST API and Backend Services | FastAPI service boundary and HTTP endpoints | FastAPI infrastructure probes `GET /health` and `GET /ready`; no business endpoints |
 | L3 | Business Logic and Event Processing | Future validation and processing of access, tracking, and incident events | Not implemented |
 | L4 | Database and Persistent Storage | PostgreSQL with SQLAlchemy and Alembic foundations | PostgreSQL service and ORM/migration scaffolding; no business schema |
 | L5 | RFID and Checkpoint Simulation | Python event source for simulated tag detections | Folder placeholder only; no simulator |
@@ -28,8 +28,11 @@ flowchart LR
 - Docker Compose starts PostgreSQL and the FastAPI backend.
 - PostgreSQL has a `pg_isready` health check.
 - Backend waits for the database container health check before startup.
-- `GET /health` is a liveness endpoint: it confirms that the FastAPI process responds. It deliberately does **not** claim that PostgreSQL is ready or reachable.
-- Database readiness will be introduced as a separate check when the project adds database-dependent behavior; it must not be conflated with liveness.
+- `GET /health` is the process-liveness endpoint. It returns `200 {"status":"ok"}` when the FastAPI process responds and has **no database dependency**.
+- `GET /ready` is the database-backed readiness endpoint. It obtains the configured SQLAlchemy session and executes the read-only `SELECT 1` query. A successful query returns `200 {"status":"ready","dependencies":{"database":"ok"}}`.
+- If the readiness query raises a SQLAlchemy database error, the endpoint returns HTTP `503` with the safe `DATABASE_UNAVAILABLE` error code and a generic message. Driver details, SQL, connection URLs, and credentials are not exposed in the response.
+- Docker Compose uses `GET /ready` for the backend container health check and starts the backend only after the PostgreSQL service health check succeeds. This does not change the independent liveness meaning of `GET /health`.
+- These probes are infrastructure checks only; they do not indicate that future business workflows are available.
 
 ## Stage 0 exclusions
 
