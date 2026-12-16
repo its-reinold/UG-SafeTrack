@@ -58,7 +58,7 @@ def test_gitleaks() -> None:
         repo = Path(temp)
         base = init_repo(repo)
         # Build a GitHub-token-shaped canary only at runtime.
-        canary = "ghp_" + ("A7C9E2F4" * 4) + "B4D6"
+        canary = "ghp_" + "aB3dE6gH9jK2mN5pQ8sT1vW4xY7zA0cD3fG"
         (repo / "canary.txt").write_text("temporary_value=" + canary + "\n", encoding="utf-8")
         git(repo, "add", "canary.txt")
         git(repo, "commit", "-qm", "fixture: add generated token canary")
@@ -158,9 +158,11 @@ def test_bandit() -> None:
         directory = Path(temp)
         unsafe_directory = directory / "unsafe"
         unsafe_directory.mkdir()
-        unsafe = unsafe_directory / "unsafe.py"
+        unsafe = unsafe_directory / "unsafe_fixture.py"
         unsafe.write_text(
-            "import subprocess\nsubprocess.Popen(['echo', 'synthetic'], shell=True)\n",
+            "import subprocess\n"
+            "subprocess.Popen(['echo', 'synthetic'], shell=True)\n"
+            "eval('1 + 1')\n",
             encoding="utf-8"
         )
         bad_report = directory / "bad.json"
@@ -174,13 +176,13 @@ def test_bandit() -> None:
         findings = json.loads(bad_report.read_text(encoding="utf-8")).get("results", [])
         found_rules = sorted({item.get("test_id") for item in findings})
         require(
-            bad.returncode == 1 and "B602" in found_rules,
-            f"Bandit did not detect expected B602 fixture (exit={bad.returncode}; rules={found_rules})."
+            bad.returncode == 1 and "B307" in found_rules and "B602" in found_rules,
+            f"Bandit did not detect expected B307/B602 fixtures (exit={bad.returncode}; rules={found_rules})."
         )
 
         clean_directory = directory / "clean"
         clean_directory.mkdir()
-        clean = clean_directory / "clean.py"
+        clean = clean_directory / "clean_fixture.py"
         clean.write_text("value = 1\nprint(value)\n", encoding="utf-8")
         clean_report = directory / "clean.json"
         good = run(
