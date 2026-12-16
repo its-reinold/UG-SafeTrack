@@ -2,11 +2,6 @@
 
 from __future__ import annotations
 
-import asyncio
-from collections.abc import Awaitable, Callable
-from typing import Any
-
-import httpx
 import pytest
 from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel
@@ -49,44 +44,6 @@ def isolated_api() -> FastAPI:
         return {"name": payload.name}
 
     return test_app
-
-
-async def async_request(
-    app: FastAPI,
-    method: str,
-    path: str,
-    *,
-    headers: dict[str, str] | None = None,
-    json_body: dict[str, Any] | None = None,
-) -> httpx.Response:
-    """Issue one ASGI request with application exceptions mapped to HTTP 500."""
-    transport = httpx.ASGITransport(app=app, raise_app_exceptions=False)
-    async with httpx.AsyncClient(
-        transport=transport,
-        base_url="http://qa.test",
-    ) as client:
-        return await client.request(method, path, headers=headers, json=json_body)
-
-
-def request(
-    app: FastAPI,
-    method: str,
-    path: str,
-    *,
-    headers: dict[str, str] | None = None,
-    json_body: dict[str, Any] | None = None,
-) -> httpx.Response:
-    """Synchronous wrapper for the isolated async ASGI client."""
-    async def perform() -> httpx.Response:
-        return await async_request(
-            app,
-            method,
-            path,
-            headers=headers,
-            json_body=json_body,
-        )
-
-    return asyncio.run(perform())
 
 
 @pytest.fixture
