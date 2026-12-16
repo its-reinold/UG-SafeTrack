@@ -135,6 +135,7 @@ def test_json_formatter_preserves_safe_structured_fields() -> None:
 
 def test_unhandled_exception_returns_safe_response_and_structured_log(
     caplog,
+    capfd,
 ) -> None:
     from fastapi import FastAPI
 
@@ -171,9 +172,28 @@ def test_unhandled_exception_returns_safe_response_and_structured_log(
     assert response.json()["error"]["code"] == "INTERNAL_ERROR"
     assert response.json()["error"]["message"] == ("An unexpected server error occurred.")
     assert response.json()["error"]["request_id"] == "qa-exception-request"
-    assert response.headers["x-request-id"] == "qa-exception-request"
     assert "synthetic-exception-secret" not in response.text
     assert "synthetic-exception-secret" not in caplog.text
+
+    captured_stderr = capfd.readouterr().err
+    assert "synthetic-exception-secret" not in captured_stderr
+    exception_json_logs = []
+    for line in captured_stderr.splitlines():
+        try:
+            log_payload = json.loads(line)
+        except json.JSONDecodeError:
+            continue
+        if log_payload.get("event_name") == "unhandled_application_exception":
+            exception_json_logs.append(log_payload)
+
+    correlation_failures = []
+    if response.headers.get("x-request-id") != "qa-exception-request":
+        correlation_failures.append("500 response is missing the X-Request-ID header")
+    if not exception_json_logs:
+        correlation_failures.append("structured exception JSON log was not emitted")
+    elif exception_json_logs[-1].get("request_id") != "qa-exception-request":
+        correlation_failures.append("structured exception JSON log is missing request_id")
+    assert not correlation_failures, "; ".join(correlation_failures)
 
     exception_record = next(
         record
