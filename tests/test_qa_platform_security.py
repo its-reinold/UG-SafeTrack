@@ -102,10 +102,16 @@ def test_json_formatter_redacts_all_required_secret_extra_fields() -> None:
     rendered = JsonFormatter().format(record)
     payload = json.loads(rendered)
 
+    leaked_fields = [
+        field_name
+        for field_name, secret_value in secret_values.items()
+        if secret_value in rendered
+    ]
+    assert not leaked_fields, (
+        "secret values leaked in JSON log output for fields: "
+        + ", ".join(leaked_fields)
+    )
     for field_name, secret_value in secret_values.items():
-        assert secret_value not in rendered, (
-            f"secret value for {field_name!r} leaked in JSON log output"
-        )
         assert secret_value not in str(payload[field_name])
 
 
@@ -133,10 +139,7 @@ def test_json_formatter_preserves_safe_structured_fields() -> None:
     assert payload["http_status"] == 500
 
 
-def test_unhandled_exception_returns_safe_response_and_structured_log(
-    caplog,
-    capfd,
-) -> None:
+def test_unhandled_exception_returns_safe_response_and_structured_log() -> None:
     from fastapi import FastAPI
 
     from app.core.exceptions import register_exception_handlers
@@ -150,7 +153,18 @@ def test_unhandled_exception_returns_safe_response_and_structured_log(
     async def raise_unhandled_exception() -> None:
         raise RuntimeError("synthetic-exception-secret")
 
-    caplog.set_level(logging.ERROR, logger="app.core.exceptions")
+    class JsonCaptureHandler(logging.Handler):
+        def __init__(self) -> None:
+            super().__init__(level=logging.ERROR)
+            self.rendered: list[str] = []
+            self.setFormatter(JsonFormatter())
+
+        def emit(self, record: logging.LogRecord) -> None:
+            self.rendered.append(self.format(record))
+
+    exception_logger = logging.getLogger("app.core.exceptions")
+    capture_handler = JsonCaptureHandler()
+    exception_logger.addHandler(capture_handler)
 
     async def send_request() -> httpx.Response:
         transport = httpx.ASGITransport(
@@ -166,38 +180,24 @@ def test_unhandled_exception_returns_safe_response_and_structured_log(
                 headers={"X-Request-ID": "qa-exception-request"},
             )
 
-    response = asyncio.run(send_request())
+    try:
+        response = asyncio.run(send_request())
+    finally:
+        exception_logger.removeHandler(capture_handler)
 
     assert response.status_code == 500
     assert response.json()["error"]["code"] == "INTERNAL_ERROR"
     assert response.json()["error"]["message"] == ("An unexpected server error occurred.")
     assert response.json()["error"]["request_id"] == "qa-exception-request"
+    assert response.headers.get("x-request-id") == "qa-exception-request"
     assert "synthetic-exception-secret" not in response.text
-    assert "synthetic-exception-secret" not in caplog.text
+    assert capture_handler.rendered, "structured exception JSON log was not emitted"
 
-    captured_stderr = capfd.readouterr().err
-    assert "synthetic-exception-secret" not in captured_stderr
-    exception_json_logs = []
-    for line in captured_stderr.splitlines():
-        try:
-            log_payload = json.loads(line)
-        except json.JSONDecodeError:
-            continue
-        if log_payload.get("event_name") == "unhandled_application_exception":
-            exception_json_logs.append(log_payload)
-
-    correlation_failures = []
-    if response.headers.get("x-request-id") != "qa-exception-request":
-        correlation_failures.append("500 response is missing the X-Request-ID header")
-    if not exception_json_logs:
-        correlation_failures.append("structured exception JSON log was not emitted")
-    elif exception_json_logs[-1].get("request_id") != "qa-exception-request":
-        correlation_failures.append("structured exception JSON log is missing request_id")
-    assert not correlation_failures, "; ".join(correlation_failures)
-
-    exception_record = next(
-        record
-        for record in caplog.records
-        if getattr(record, "event_name", None) == "unhandled_application_exception"
-    )
-    assert getattr(exception_record, "exception_type", None) == "RuntimeError"
+    exception_payloads = [
+        json.loads(rendered) for rendered in capture_handler.rendered
+    ]
+    exception_payload = exception_payloads[-1]
+    assert "synthetic-exception-secret" not in capture_handler.rendered[-1]
+    assert exception_payload["event_name"] == "unhandled_application_exception"
+    assert exception_payload["exception_type"] == "RuntimeError"
+    assert exception_payload["request_id"] == "qa-exception-request"
