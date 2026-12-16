@@ -88,17 +88,24 @@ class JsonFormatter(logging.Formatter):
             "logger": record.name,
             "message": redact_text(record.getMessage()),
         }
-        from app.core.request_context import get_request_id
-
-        request_id = get_request_id()
-        if request_id:
-            payload["request_id"] = request_id
 
         extra_fields = {
             key: item
             for key, item in record.__dict__.items()
             if key not in self._STANDARD_FIELDS and not key.startswith("_")
         }
+        explicit_request_id = extra_fields.pop("request_id", None)
+
+        from app.core.request_context import get_request_id, is_valid_request_id
+
+        request_id = (
+            explicit_request_id
+            if isinstance(explicit_request_id, str) and is_valid_request_id(explicit_request_id)
+            else get_request_id()
+        )
+        if isinstance(request_id, str) and is_valid_request_id(request_id):
+            payload["request_id"] = request_id
+
         payload.update(redact_sensitive_data(extra_fields))
 
         return json.dumps(payload, ensure_ascii=True, separators=(",", ":"), default=str)
