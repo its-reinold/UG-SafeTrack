@@ -7,7 +7,7 @@
 **Design baseline:** `chore/stage-0-governance-and-docs`  
 **Baseline commit:** `06d5e8b6fe319e66ce57d22e5b67dc7c8a3f93bc`  
 **Previous assessment:** `UGST-IMPL-STAGE0-SECURITY-READINESS-005`  
-**Research checked:** 2026-12-16
+**Research checked:** 2026-12-17
 
 > **Scope boundary:** This document specifies a future security-CI implementation. It does not add scanners, dependencies, workflow files, configuration, suppressions, or application code. The current CI remains unchanged. All recommendations remain subject to Engineering Manager coordination and Project Owner acceptance.
 
@@ -214,6 +214,8 @@ gitleaks git --redact --log-opts="${BEFORE_SHA}..${AFTER_SHA}" .
 gitleaks git --redact --log-opts="--all" .
 ```
 
+**Git-range limitation:** Gitleaks Git mode scans Git log patches (`git log -p`), so a PR/push range primarily checks content introduced by commits in that range. It is not a substitute for an initial and recurring all-history scan: a secret that predates the range and is not re-added in the PR may not appear in that range output. The initial adoption baseline and scheduled/manual `--all` scans are therefore mandatory, not optional. Keep a documented baseline result and triage historic findings before treating the control as operational.
+
 Do not report success if a base/target commit is missing. Retry an explicit read-only fetch if the event permits it; otherwise fail/mark the job blocked for maintainer investigation. Do not widen a failed PR range to an unrelated branch and then call it a valid PR scan.
 
 For force pushes, the before SHA may not be an ancestor of the new target. Git's commit-range semantics still identify commits reachable from the new target but not reachable from the old target; if the old object is unavailable, use a full-history fallback. Do not skip the scan.
@@ -374,7 +376,15 @@ For checkout:
 - Do not use privileged event contexts for fork PR scanning.
 - Keep the Python scanner jobs on the normal read-only PR event.
 
-### 7.4 Proposed workflow configuration (design skeleton)
+### 7.4 Trusted scanner policy and proposed workflow configuration (design skeleton)
+
+The code under test on a pull request is untrusted input, including scanner configuration and suppression metadata. Do not allow a PR to make its own security check pass simply by weakening the policy it is being checked against.
+
+- Keep the security workflow, pinned tool versions, blocking thresholds, and authoritative allowlists under protected review. Require a designated maintainer/Owner review for changes to `.github/workflows/security.yml`, scanner configuration, tool manifests, and allowlists (for example through a repository `CODEOWNERS` policy and required review rules).
+- For PR scans, load authoritative Gitleaks/Bandit policy from the trusted base revision, or otherwise ensure that policy-changing files cannot merge without an independent approval. Scan the PR source tree, but do not silently trust a PR-modified allowlist, Bandit `skips` setting, or threshold.
+- Treat inline `# nosec` and `gitleaks:allow` directives as suppressions subject to the same review and audit process. Keep exact Bandit test IDs and narrow secret fingerprints/rules; periodically enumerate suppressions.
+- Keep scanner thresholds as explicit workflow command-line flags where supported. A policy/configuration change should trigger a separate security-policy review, not be approved solely by the green result generated from that same change.
+
 
 This is a design skeleton for a separate implementation task. It is not a committed workflow and intentionally omits the exact Gitleaks archive-install/checksum step, which must be verified against the selected release asset before implementation.
 
@@ -587,76 +597,90 @@ Acceptance evidence must capture the exact commit SHA, workflow run URL, job con
 
 ## 12. Implementation Sequence and Acceptance Criteria
 
-The following order is prioritized. The implementation must be a separate, Owner-authorized task and PR; this document does not execute these steps.
+The sequence below follows the Project Owner's requested priority. It separates policy selection from workflow wiring so that the implementation PR does not have to invent exception authority, scanner scope, or blocking thresholds while introducing CI. Each stage is a separate acceptance gate within the future implementation task; this design document does not execute them.
 
 ### Step 1 — Establish secret scanning
 
-**Work:** Project Owner verifies/enables GitHub Secret Scanning and available push protection. Decide alert ownership and custom patterns.  
-**Dependency:** Repository settings access and Owner decision.  
+**Work:** Verify GitHub Secret Scanning and available push protection; select the additive CLI approach (Gitleaks or an approved alternative); establish the initial all-history baseline; define PR/push range scans and the recurring full-history audit. Confirm who receives alerts and who owns response.
+
+**Dependencies:** Project Owner access to repository security settings; current scanner maintenance/license review; a safe redaction and secret-rotation process.
+
 **Acceptance:**
-- Secret Scanning state is recorded with evidence.
-- Push-protection availability/state is recorded separately.
-- Alert recipients/response owner are known.
-- Initial all-history baseline is triaged with no secret value copied into tickets.
-- Real credentials are rotated before history cleanup.
+- Secret Scanning and push-protection availability/state are recorded separately with evidence.
+- Alert recipients and incident-response owner are identified.
+- An initial all-history scan is completed with redacted output and all findings triaged.
+- Real credentials are revoked/rotated before considering history cleanup.
+- PR, push, new-branch, and full-history scan semantics are documented; incomplete history cannot be reported as clean.
+- Scanner configuration and allowlists are protected from unreviewed PR changes.
 
-### Step 2 — Add Git-history secret scanning
+### Step 2 — Establish dependency vulnerability auditing
 
-**Work:** Add Gitleaks CLI to the separate security workflow for PR range, push range, manual, and weekly all-history scans.  
-**Dependency:** Step 1 decision; exact release/checksum; full Git history; approved false-positive process.  
+**Work:** Adopt pip-audit against `requirements-dev.txt`, which recursively includes `backend/requirements.txt`. Pin the exact audit-tool version, run it for PR/push changes, and schedule a weekly advisory re-audit.
+
+**Dependencies:** Approved tool pin and package-index policy; explicit exception authority; trusted runner with no unnecessary secrets.
+
 **Acceptance:**
-- Exact tool release and checksum are verified.
-- PR, push, new-branch, fork, manual, and schedule cases pass controlled tests.
-- `fetch-depth: 0` is configured for the secret job.
-- Missing commit history cannot produce a clean result.
-- `--redact` is mandatory and output contains no raw canary.
-- No privileged event or write token is used.
+- Runtime and development dependency requirements are audited as one resolved graph.
+- The run records Python, pip-audit, package-index/service, and resolved-package context needed for triage.
+- A controlled vulnerable dependency fixture fails; a clean fixture passes.
+- Resolver, index, and advisory-service errors fail or show an explicit blocked state.
+- No `--fix`, package-wide ignore, or unapproved `--ignore-vuln` is used.
+- Unfixable/incompatible vulnerabilities remain open unless a specific, time-bounded Project Owner-approved exception exists.
 
-### Step 3 — Establish dependency vulnerability auditing
+### Step 3 — Establish Python static security analysis
 
-**Work:** Add pip-audit on `requirements-dev.txt`, plus weekly advisory re-audit.  
-**Dependency:** Exact tool pin; trusted package index; approved advisory exception process.  
+**Work:** Adopt Bandit for `backend/app` and `backend/migrations`; use Medium-or-higher severity and Medium-or-higher confidence as the initial blocking threshold. Define narrowly scoped suppression review.
+
+**Dependencies:** Exact Bandit pin; trusted/protected Bandit configuration; an approved false-positive and suppression process.
+
 **Acceptance:**
-- Runtime and development dependency graph are audited through the recursive include.
-- Known advisory fixture fails; clean resolution passes.
-- Index/resolver errors are visible failures.
-- No `--fix` or unapproved ignore is used.
-- Unfixable advisory exception records are Owner-approved, specific, and expire.
+- The scan targets only the designated application and migration paths.
+- A controlled Bandit fixture proves that a qualifying finding fails the gate.
+- No `--exit-zero`, broad test exclusion, bare `# nosec`, or unrestricted skip list is used.
+- Every accepted `# nosec Bxxx` entry has an explanation, owner, review reference, and expiry/review date.
+- Changes to Bandit policy/configuration require independent maintainer/Owner approval.
 
-### Step 4 — Establish Python static security analysis
+### Step 4 — Integrate checks into GitHub Actions
 
-**Work:** Add Bandit configuration and scan `backend/app` plus `backend/migrations`.  
-**Dependency:** Exact Bandit pin; approved threshold/suppression policy.  
+**Work:** Add a separate `.github/workflows/security.yml` with independent secret-scan, dependency-audit, and Bandit jobs. Include PR, push, manual, and weekly schedule behavior. Keep the existing `.github/workflows/ci.yml` unchanged.
+
+**Dependencies:** Steps 1–3 accepted; action SHAs and scanner release/checksum verified; fork-PR trust boundary confirmed.
+
 **Acceptance:**
-- Python source paths match the production-code scope.
-- Medium+ severity and Medium+ confidence findings fail.
-- Synthetic Bandit fixture proves the gate is active.
-- No `--exit-zero` or broad suppression is present.
-- Any `nosec` entries use exact test IDs and rationale.
+- Workflow and job permissions are read-only (`contents: read`) unless a separately approved use case requires more.
+- Third-party Actions are pinned to reviewed full commit SHAs; Gitleaks binary provenance/checksum is verified.
+- Fork PRs use `pull_request`, never `pull_request_target`; scanner jobs receive no repository/application secrets and do not execute PR scripts.
+- The secret job obtains sufficient Git history and fails closed when required commit objects are missing.
+- Security jobs run independently of PostgreSQL and Docker Compose services.
+- Workflow policy, tool pins, and allowlists cannot be weakened by an unreviewed PR.
 
-### Step 5 — Integrate and test the workflow
+### Step 5 — Validate with controlled fixtures
 
-**Work:** Add a separate `.github/workflows/security.yml` with independent jobs and aligned triggers.  
-**Dependency:** Steps 1–4 decisions and tool installation paths.  
+**Work:** Run the SEC-01–SEC-16 test matrix in isolated temporary repositories/environments using synthetic canaries and disposable vulnerable-package fixtures. Do not commit test secrets or intentionally vulnerable dependencies to the project branch.
+
+**Dependencies:** Workflow integrated on a test branch; synthetic fixtures prepared; no live credentials; isolated runner/repository.
+
 **Acceptance:**
-- Workflow has read-only `contents: read` permissions.
-- Third-party actions are full-SHA pinned.
-- Fork PRs use `pull_request`; no `pull_request_target`.
-- Security jobs run independently of existing PostgreSQL and Compose jobs.
-- Controlled SEC-01..SEC-16 tests pass or are explicitly marked not applicable with a reason.
-- Existing CI remains unchanged and green on the exact security-workflow PR head.
+- Secret detection, range/history behavior, zero-before-SHA fallback, missing-object failure, fork restrictions, redaction, and narrow allowlists behave as specified.
+- pip-audit detects the controlled advisory and fails on resolver/index errors.
+- Bandit detects the qualifying synthetic rule and applies thresholds/suppressions as specified.
+- Manual and weekly scheduled workflow paths are exercised (weekly schedule may be validated through a manual run plus a later observed scheduled run).
+- The exact security-workflow PR head also passes the unchanged platform CI: Ruff format/lint, mypy, PostgreSQL-backed pytest, Compose configuration/build/start, `/health`, `/ready`, and teardown.
+- Test evidence records exact commit/run URLs and tool versions without raw secret values.
 
-### Step 6 — Establish reporting and remediation
+### Step 6 — Establish security reporting and remediation
 
-**Work:** Document owners, severity triage, secret rotation, advisory exception handling, false-positive review, and periodic tool updates.  
-**Dependency:** Scanner results and Owner-approved exception process.  
+**Work:** Publish the operational process for finding triage, ownership, response SLAs, secret rotation, dependency remediation, time-bounded exceptions, Bandit suppression review, and tool-version maintenance.
+
+**Dependencies:** Initial scanner results and Project Owner approval of authority, expiry, and reporting ownership.
+
 **Acceptance:**
-- Every blocking finding has a tracking owner and status.
-- Secret findings are redacted in tickets/reports.
-- Vulnerability exceptions have scope, mitigation, approver, expiry, and review date.
-- Bandit suppressions are enumerated and reviewed.
-- Weekly scan results and tool versions are recorded.
-- No finding is closed merely because it was silenced or removed from the current tree.
+- Every blocking finding has an owner, status, and remediation ticket/reference.
+- Secret values are never copied into reports, artifacts, comments, or tickets.
+- Dependency exceptions identify the exact advisory/package/version, mitigation, approver, owner, expiry, and review date.
+- Bandit suppressions and secret allowlists are periodically enumerated and revalidated.
+- Weekly audit evidence and tool versions are retained in an access-controlled, redacted form.
+- A finding is not considered remediated merely because it was suppressed or removed from the current tree; confirmed credentials are revoked/rotated and relevant history is re-scanned.
 
 ## 13. Risks, Limitations, and Outstanding Decisions
 
@@ -686,7 +710,7 @@ Outstanding approvals/decisions:
 
 ## 14. Official Technical References
 
-Official sources checked on **2026-12-16**. Release versions below are snapshots and must be re-verified before implementation.
+Official sources and latest-release endpoints re-verified on **2026-12-17**. Release versions below are snapshots and must be re-verified again before implementation.
 
 ### Bandit
 
