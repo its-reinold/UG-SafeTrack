@@ -9,7 +9,7 @@ import pytest
 from fastapi import FastAPI
 
 from app.core.logging import JsonFormatter, redact_sensitive_data, redact_text
-from tests.qa.conftest import request
+from tests.qa.client import request
 
 
 @pytest.mark.parametrize(
