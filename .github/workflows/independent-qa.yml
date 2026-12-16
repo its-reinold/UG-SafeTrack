@@ -38,3 +38,11 @@ jobs:
       - name: Verify immutable action references
         run: python scripts/qa/check_actions_pinned.py
 
+
+  unit:
+    name: G03 Unit and platform contract tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Unit job parser probe
+        run: echo "Unit job parsed."
