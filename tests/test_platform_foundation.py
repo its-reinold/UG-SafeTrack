@@ -2,9 +2,9 @@ from collections.abc import Generator
 
 import pytest
 from pydantic import SecretStr, ValidationError
+from sqlalchemy.orm import Session
 
 from app.core.config import Settings
-from sqlalchemy.orm import Session
 from app.core.logging import redact_sensitive_data, redact_text
 from app.core.request_context import is_valid_request_id
 from app.db import session as session_module
@@ -40,7 +40,9 @@ def test_settings_mask_database_url_and_reject_unsupported_driver() -> None:
         )
 
 
-def test_get_db_closes_session_without_implicit_commit(monkeypatch: pytest.MonkeyPatch) -> None:
+def test_get_db_closes_session_without_implicit_commit(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
     class FakeSession:
         closed = False
         committed = False

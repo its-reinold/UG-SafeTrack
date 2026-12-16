@@ -48,7 +48,10 @@ def redact_sensitive_data(value: Any) -> Any:
         for key, item in value.items():
             key_text = str(key)
             normalized_key = key_text.lower().replace("-", "_")
-            result[key_text] = "[REDACTED]" if normalized_key in _SECRET_KEYS else redact_sensitive_data(item)
+            if normalized_key in _SECRET_KEYS:
+                result[key_text] = "[REDACTED]"
+            else:
+                result[key_text] = redact_sensitive_data(item)
         return result
     if isinstance(value, str):
         return redact_text(value)
@@ -82,7 +85,20 @@ class JsonFormatter(logging.Formatter):
             if key not in self._STANDARD_FIELDS and not key.startswith("_"):
                 payload[key] = redact_sensitive_data(item)
 
-        return json.dumps(payload, ensure_ascii=True, separators=(",", ":"))
+        return json.dumps(payload, ensure_ascii=True, separators=(",", ":"), default=str)
 
 
-def configure_loggini¨¡±•Ù•°èÍÑÈ¤€´ø9½¹”è(€€€€ˆˆ‰%¹ÍÑ…±°)½¸ÍÑÉ•…´¡…¹‘±•È½¸Ñ¡”É½½Ð±½•È¸ˆˆˆ(€€€É½½Ñ}±½•È€ô±½¥¹œ¹•Ñ1½•È ¤(€€€¥˜¹½Ð…¹ä¡•Ñ…ÑÑÈ¡¡…¹‘±•È°€‰}Õ}Í…™•ÑÉ…­}©Í½¸ˆ°…±Í”¤™½È¡…¹‘±•È¥¸É½½Ñ}±½•È¹¡…¹‘±•ÉÌ¤è(€€€€€€€¡…¹‘±•È€ô±½¥¹œ¹MÑÉ•…µ!…¹‘±•È ¤(€€€€€€€¡…¹‘±•È¹Í•Ñ½Éµ…ÑÑ•È¡)Í½¹½Éµ…ÑÑ•È ¤¤(€€€€€€€Í•Ñ…ÑÑÈ¡¡…¹‘±•È°€‰}Õ}Í…™•ÑÉ…­}©Í½¸ˆ°QÉÕ”¤(€€€€€€€É½½Ñ}±½•È¹…‘‘!…¹‘±•È¡¡…¹‘±•È¤(€€€É½½Ñ}±½•È¹Í•Ñ1•Ù•°¡±•Ù•°¤(()‘•˜•Ñ}±½•È¡¹…µ”èÍÑÈ¤€´ø±½¥¹œ¹1½•Èè(€€€€ˆˆ‰I•ÑÕÉ¸„ÍÑ…¹‘…É±¥‰É…Éä±½•È™½ÈÑ¡”¹…µ•µ½‘Õ±”¸ˆˆˆ(€€€É•ÑÕÉ¸±½¥¹œ¹•Ñ1½•È¡¹…µ”¤(
+def configure_logging(level: str) -> None:
+    """Install one JSON stream handler on the root logger."""
+    root_logger = logging.getLogger()
+    if not any(getattr(handler, "_ug_safetrack_json", False) for handler in root_logger.handlers):
+        handler = logging.StreamHandler()
+        handler.setFormatter(JsonFormatter())
+        setattr(handler, "_ug_safetrack_json", True)
+        root_logger.addHandler(handler)
+    root_logger.setLevel(level)
+
+
+def get_logger(name: str) -> logging.Logger:
+    """Return a standard library logger for the named module."""
+    return logging.getLogger(name)
