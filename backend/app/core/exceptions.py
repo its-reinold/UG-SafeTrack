@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import logging
 from collections.abc import Mapping
-from typing import Any
+from typing import Any, cast
 
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
@@ -49,8 +49,9 @@ def _error_response(
     )
 
 
-async def http_exception_handler(request: Request, exc: StarletteHTTPException) -> JSONResponse:
+async def http_exception_handler(request: Request, exc: Exception) -> JSONResponse:
     """Map HTTP exceptions to a stable error contract without echoing details."""
+    exc = cast(StarletteHTTPException, exc)
     detail = exc.detail
     if isinstance(detail, Mapping):
         code = detail.get("code")
@@ -77,9 +78,10 @@ async def http_exception_handler(request: Request, exc: StarletteHTTPException) 
 
 async def validation_exception_handler(
     request: Request,
-    exc: RequestValidationError,
+    exc: Exception,
 ) -> JSONResponse:
     """Return field locations and error types, never submitted input values."""
+    exc = cast(RequestValidationError, exc)
     details = []
     for error in exc.errors():
         location = ".".join(str(part)[:64] for part in error.get("loc", ()))

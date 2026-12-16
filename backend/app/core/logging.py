@@ -85,7 +85,7 @@ class JsonFormatter(logging.Formatter):
         return json.dumps(payload, ensure_ascii=True, separators=(",", ":"), default=str)
 
 
-class _JsonStreamHandler(logging.StreamHandler):
+class _JsonStreamHandler(logging.StreamHandler[Any]):
     """Marker handler used to avoid installing duplicate JSON handlers."""
 
     _ug_safetrack_json = True
