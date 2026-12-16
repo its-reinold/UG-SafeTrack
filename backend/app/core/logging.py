@@ -45,10 +45,7 @@ def _normalize_field_name(key: object) -> str:
 def _is_sensitive_key(key: object) -> bool:
     """Return whether a structured field name identifies a credential."""
     normalized_key = _normalize_field_name(key)
-    return (
-        normalized_key in _SECRET_KEYS
-        or normalized_key.replace("_", "") in _SECRET_KEYS_COMPACT
-    )
+    return normalized_key in _SECRET_KEYS or normalized_key.replace("_", "") in _SECRET_KEYS_COMPACT
 
 
 def redact_text(value: str) -> str:
