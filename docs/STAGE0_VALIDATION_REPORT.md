@@ -1,271 +1,231 @@
-# UG-SafeTrack — Stage 0 Validation and Reconciliation Report
+# UG-SafeTrack — Stage 0 Validation, Integration, and Governance Reconciliation Report
 
-**Report date:** 16 December 2026  
+**Report date:** 17 December 2026  
 **Repository:** `its-reinold/UG-SafeTrack`  
-**Reconciliation branch:** `chore/stage0-validation-reconciliation`  
-**Canonical integration branch:** `chore/stage-0-governance-and-docs`  
-**Scope:** Reconcile Stage 0 documentation, Docker build context, and evidence against the merged platform foundation.
+**Documentation branch:** `docs/stage0-closure`  
+**Integration candidate:** PR #19 — `integration/stage0-wave2`  
+**Integration candidate head:** `1b17d5173879f0adb34ebde404c04ee044847bf6`  
+**Canonical review base:** `chore/stage-0-governance-and-docs` at `06d5e8b6fe319e66ce57d22e5b67dc7c8a3f93bc`  
+**Scope:** Documentation reconciliation only. No source, tests, QA-owned files, workflows, dependencies, runtime configuration, migrations, or business features are changed.
 
 ## 1. Executive summary
 
-**Overall Stage 0 status: BLOCKED — the canonical platform foundation and the initial reconciliation implementation commit are CI-verified on their exact SHAs. Independent QA, the Project Owner workstation Docker smoke test, and Project Owner acceptance remain outstanding.**
+**Stage 0 status: INTEGRATION CANDIDATE — independent QA and Project Owner acceptance remain pending.**
 
-The canonical branch contains the platform foundation delivered by PR #5. PR #5 is merged into the canonical branch; its merge commit is the canonical branch HEAD recorded at the start of this reconciliation. This report distinguishes that verified baseline from the new documentation/build-context changes.
+PR #19 is the current Stage 0 Wave 2 integration candidate and evidence baseline. It is **OPEN / DRAFT / NOT MERGED**. Its head is exactly `1b17d5173879f0adb34ebde404c04ee044847bf6`; its base is `chore/stage-0-governance-and-docs` at `06d5e8b6fe319e66ce57d22e5b67dc7c8a3f93bc`. PR #19 is not canonical, accepted, or merged into `main`.
 
-No business feature, business ORM model, business migration, authentication, RBAC, personnel workflow, ENTRY/EXIT processing, tracking workflow, incident workflow, frontend, or simulator feature is claimed as implemented.
+Platform Foundation CI and Security CI both completed successfully on that same PR #19 head SHA. Their job logs establish developer CI evidence for PostgreSQL-backed tests, Docker Compose startup/health, Ruff, mypy, Gitleaks, pip-audit, and Bandit. These results do **not** replace independent GPT-02 QA, the Project Owner's workstation smoke test, or Project Owner acceptance.
 
-## 2. Repository and commit baseline
+The `main` branch remains at `70d4623d64d6d7ee84b2776f351fd92897732547`; the canonical review branch remains at `06d5e8b6fe319e66ce57d22e5b67dc7c8a3f93bc`. Neither ref was modified.
 
-| Item | Verified value | Status |
+No business ORM model, business database migration, authentication, RBAC, business endpoint, personnel workflow, ENTRY/EXIT processing, tracking workflow, incident workflow, frontend, simulator, or production-mine integration is claimed as implemented or authorized.
+
+## 2. Repository and branch baseline
+
+| Item | Verified value | State |
 |---|---|---|
-| Repository | `its-reinold/UG-SafeTrack` | PASS |
-| Default branch | `main` | PASS |
-| Main SHA at reconciliation start | `70d4623d64d6d7ee84b2776f351fd92897732547` | PASS |
-| Canonical branch | `chore/stage-0-governance-and-docs` | PASS |
-| Canonical HEAD at reconciliation start | `06d5e8b6fe319e66ce57d22e5b67dc7c8a3f93bc` | PASS |
-| PR #5 merge commit | `06d5e8b6fe319e66ce57d22e5b67dc7c8a3f93bc` | PASS |
-| PR #5 source commit | `074ac63f41bfd30e799a02c115af096cd2843ad5` | PASS |
-| PR #5 CI run | [#49711102650](https://github.com/its-reinold/UG-SafeTrack/actions/runs/49711102650) | PASS |
-| Canonical-head CI run | [#49713607628](https://github.com/its-reinold/UG-SafeTrack/actions/runs/49713607628) | PASS |
+| Repository | `its-reinold/UG-SafeTrack` | Verified |
+| Default branch | `main` | Unchanged |
+| `main` HEAD | `70d4623d64d6d7ee84b2776f351fd92897732547` | Unchanged |
+| Canonical review branch | `chore/stage-0-governance-and-docs` | Review baseline |
+| Canonical branch HEAD | `06d5e8b6fe319e66ce57d22e5b67dc7c8a3f93bc` | Verified |
+| PR #19 | `integration/stage0-wave2` → canonical review branch | OPEN / DRAFT / NOT MERGED |
+| PR #19 head | `1b17d5173879f0adb34ebde404c04ee044847bf6` | Exact required SHA |
+| PR #19 base | `06d5e8b6fe319e66ce57d22e5b67dc7c8a3f93bc` | Exact required SHA |
+| PR #19 change summary | 23 files; 3,228 additions; 194 deletions | Metadata verified |
 
-GitHub commit metadata confirms that the canonical HEAD is a merge commit for PR #5, with parents `c6c9546126a7983c063fea0cb1c6b981c7e1da76` and `074ac63f41bfd30e799a02c115af096cd2843ad5`. The canonical tree contains the PR #5 implementation, including `backend/.dockerignore`, the non-root Dockerfile, platform configuration, request context, safe error foundation, and the health/readiness implementation.
+Immediately before creating the documentation branch, PR #19 metadata and the direct Git ref both reported the required integration SHA. The PR remained OPEN/DRAFT/NOT MERGED, and the canonical base SHA matched. The branch `docs/stage0-closure` was created directly from the exact integration SHA. No integration, canonical, or `main` ref was moved.
 
-The canonical branch is 20 commits ahead of `main`, 0 commits behind, with `main` as the common merge base. `main` was not modified.
+## 3. Exact-head CI evidence for PR #19
 
-## 3. Pull request and branch reconciliation map
+Both workflow runs report `head_sha = 1b17d5173879f0adb34ebde404c04ee044847bf6`, event `pull_request`, branch `integration/stage0-wave2`, and conclusion `success`.
 
-| PR | Branch / purpose | Actual status | Integration decision |
+| Workflow | Run | Run conclusion | Tested PR head |
 |---|---|---|---|
-| #1 | `chore/stage-0-governance-and-docs` — governance/canonical integration | Open, Draft; head equals canonical SHA `06d5e8b...` | Keep under Engineering Manager / Project Owner review; not merged to main |
-| #5 | `feat/end-to-end-application-build` — platform foundation | Closed, merged into canonical at `06d5e8b...` | Integrated; do not duplicate |
-| #2 | `feat/platform-readiness` — earlier readiness implementation | Open, Draft; 5 commits ahead of common base and 20 behind canonical | Superseded for integration by PR #5; do not merge, retarget, rebase, or close in this task |
-| #3 | `docs/phase-01-adr-proposals` | Open, Draft | Keep Draft; ADR-0001..ADR-0009 remain PROPOSED |
-| #4 | `test/independent-qa-devsecops` | Open, Draft; based on the older runtime-readiness line | Not independent QA acceptance of the current canonical head |
-| #6 | `test/qa-platform-foundation-00-1` | Open, Draft | GPT-02 QA work; do not modify |
-| #7 | `fix/qa-00-005-secret-redaction` | Open, Draft; source head integrated by PR #19, original PR unchanged | Keep original PR open for its own review; use PR #19 as the combined Stage 0 integration review target |
-| #8 | `qa/gpt02-retest-303dbc5` | Open, Draft; based on PR #7 | Independent GPT-02 retest remains separate and pending; untouched |
+| Platform Foundation CI | [#49967207606](https://github.com/its-reinold/UG-SafeTrack/actions/runs/49967207606) | SUCCESS | `1b17d5173879f0adb34ebde404c04ee044847bf6` |
+| Security CI | [#49967207623](https://github.com/its-reinold/UG-SafeTrack/actions/runs/49967207623) | SUCCESS | `1b17d5173879f0adb34ebde404c04ee044847bf6` |
 
-PR #1 remains a Draft review path from the canonical branch to `main`. PR #5 is merged only into the canonical governance branch; this report does not merge the canonical branch into `main`.
+### 3.1 Platform Foundation CI — run #49967207606
 
-## 4. Verified platform functionality on canonical base
+Both jobs completed with conclusion **success**.
 
-| Component | Verified implementation | Status |
+**Backend quality and PostgreSQL tests** — PostgreSQL 17 service reported healthy. Exact commands and relevant output:
+
+- `python -m ruff format --check backend tests scripts` → `24 files already formatted`.
+- `python -m ruff check backend tests scripts` → `All checks passed!`.
+- `python -m mypy backend/app` → `Success: no issues found in 10 source files`.
+- `python -m pytest -q` → `34 passed in 0.57s`.
+
+**Docker Compose clean startup and health checks** — job conclusion **success**. `docker compose config -q`, full Compose startup, health/readiness checks, and teardown completed. The log records:
+
+- Liveness: HTTP 200, `{"status":"ok"}`.
+- Readiness: HTTP 200, `{"status":"ready","dependencies":{"database":"ok"}}`.
+- PostgreSQL container: healthy.
+
+### 3.2 Security CI — run #49967207623
+
+All three jobs completed with conclusion **success**:
+
+- **Gitleaks secret and history scan:** Gitleaks 8.30.1. Synthetic fixture validation passed; the selected Git range completed with `PASS: Gitleaks 8.30.1; selected range scanned without findings.`
+- **pip-audit runtime and development dependency audit:** pip-audit 2.10.1. Clean/vulnerable fixture validation passed; the resolved `requirements-dev.txt` graph reported no known advisories.
+- **Bandit Python static security analysis:** Bandit 1.9.4. The insecure B602 fixture was detected and the clean fixture passed; `backend/app` and `backend/migrations` passed the configured Medium/Medium threshold.
+
+**Correction to stale statements:** the earlier statement that Gitleaks, pip-audit, and Bandit were not present in the current CI and therefore NOT RUN is no longer accurate for the PR #19 candidate. The three scanner jobs ran successfully on the exact head above. A NOT RUN statement may remain only when it is explicitly scoped to an earlier SHA/workflow that did not include those gates.
+
+### 3.3 Evidence boundary
+
+These runs establish GitHub-hosted CI results for the stated PR #19 SHA. They do not establish independent GPT-02 QA acceptance, Docker Compose execution on the Project Owner's workstation, Project Owner acceptance, security certification, operational mine readiness, or production suitability.
+
+Independent QA is **PENDING / NOT ACCEPTED**. The Project Owner workstation Docker smoke test is **NOT VERIFIED**.
+
+## 4. PR ancestry and integration traceability
+
+PR #19's body records three normal source-branch integrations. GitHub commit comparisons independently confirm that source heads #7, #9, #11, #12, and #13 are ancestors of PR #19 (each comparison reports `behind_by = 0` from the source head to the integration head).
+
+| PR | Exact source head | Integration evidence | Result |
+|---|---|---|---|
+| #7 — logging redaction/request correlation | `303dbc5c16b44f08f5be86eead9b5a4b4a56cab4` | Merge commit `26799ab2d4889e27c4ed57297d68f74364fa40bf` | Source head is an ancestor of PR #19 |
+| #9 — Stage 0 validation reconciliation | `8156122dad41a4dc278ba7feac24ccefdf1b67b0` | Included through PR #12 ancestry | Source head is an ancestor of PR #19 |
+| #11 — Security CI design | `dd3482e8819486eca9e6b45efe99ab40ad3a2005` | Included through PR #13 ancestry | Source head is an ancestor of PR #19 |
+| #12 — readiness wording/evidence remediation | `f6d2143eb1f69355349c3752981cf3e00da836b8` | Merge commit `e8c333e26ace21136f0ddf004422a12393d612f3` | Source head is an ancestor of PR #19 |
+| #13 — Security CI implementation | `caa91e9e7f933221b8f21a2450d539e93b55970f` | Merge commit `f94b69d380cf0f56c8c96a1577a65877f566e15f` | Source head is an ancestor of PR #19 |
+
+Ancestry shows that the source content is represented in PR #19. It does **not** authorize closing, retargeting, merging, or deleting any original PR. The original PRs retain distinct review history and must remain unchanged unless the Project Owner separately decides otherwise.
+
+## 5. Current Stage 0 capability boundary
+
+### Implemented platform foundation on the canonical review base
+
+The canonical review base contains the Stage 0 platform foundation:
+
+- FastAPI application and infrastructure probes.
+- Validated environment configuration and database session lifecycle.
+- PostgreSQL 17 Compose service and SQLAlchemy/Alembic scaffolding.
+- `GET /health` liveness and `GET /ready` database readiness.
+- Request context, error-response envelope, and structured logging foundation.
+- Non-root backend container and loopback-bound Compose port publication.
+- Platform CI with Ruff, mypy, PostgreSQL-backed pytest, and Compose smoke coverage.
+
+### Additional hardening in PR #19 — candidate only
+
+The PR #19 candidate consolidates:
+
+- Expanded structured-log redaction for sensitive keys/aliases, nested data, Authorization values, quoted credential text, database URLs/DSNs, and connection strings.
+- Safe handling of bytes and unsupported custom objects.
+- Request-ID validation and correlation across handled/unhandled errors.
+- Route-template logging instead of raw paths containing possible token-like segments.
+- Regression tests for redaction and request-correlation edge cases.
+- Gitleaks, pip-audit, and Bandit CI with synthetic fixtures and failure-closed scanner behavior.
+
+These additions remain on OPEN/DRAFT PR #19 until the approved integration process is completed.
+
+### Proposed design — not accepted
+
+- ADR-0001 through ADR-0009 remain **PROPOSED**.
+- OD-01 through OD-09 remain **OPEN / UNRESOLVED**.
+- Proposed business rules, role matrices, API contracts, ERD relationships, and incident/tracking policies are design material only.
+- No implementation agent recommendation constitutes Project Owner approval.
+
+### Business implementation — blocked / not authorized
+
+No business ORM models, business database tables, Alembic business migration, authentication, RBAC, personnel/tag/site/zone/checkpoint business endpoints, access-event processing, tracking-event processing, incident workflow, frontend, or simulator behavior is implemented or approved by this Stage 0 work.
+
+## 6. DC-02 — checkpoint reference and rejected-event evidence
+
+The logical ERD documents the following proposed rule:
+
+1. An **ACCEPTED** access event MUST reference a registered checkpoint; `checkpoint_id` must resolve to that registered checkpoint.
+2. A **REJECTED** event may have `checkpoint_id = NULL` when the submitted checkpoint code cannot be resolved.
+3. Preserve the originally submitted checkpoint code in `submitted_checkpoint_code`, even when no registered checkpoint record can be resolved. Retain the rejection reason as well.
+4. This is a **proposed/documented rule only**. It does not authorize or implement business ORM models, SQL migrations, database constraints, endpoints, or application logic.
+
+This distinction avoids treating an unknown checkpoint as registered while preserving the submitted value and rejection context.
+
+## 7. Phase-number reconciliation — Charter and Implementation Roadmap
+
+The Charter phase labels and Roadmap milestone labels are different planning views. They must not be silently renumbered or redefined.
+
+| Project Charter phase (scope authority) | Implementation Roadmap milestone(s) (execution decomposition) | Relationship |
 |---|---|---|
-| FastAPI service | `backend/app/main.py` | PASS |
-| Environment configuration | `backend/app/core/config.py`; Pydantic Settings, `SecretStr`, driver validation | PASS |
-| SQLAlchemy session lifecycle | `backend/app/db/session.py`; request dependency closes sessions and does not commit implicitly | PASS |
-| PostgreSQL foundation | Compose service `postgres:17-alpine` and psycopg 3 | PASS |
-| Alembic | Configuration/environment scaffold; no approved business schema/revision | PASS / NOT IMPLEMENTED |
-| Liveness | `GET /health`; returns `{"status":"ok"}` without database query | PASS |
-| Readiness | `GET /ready`; executes `SELECT 1`, returns safe 503 on database failure | PASS |
-| Request context | `backend/app/core/request_context.py`; request ID middleware | PASS for baseline behavior; advanced error-correlation review remains open |
-| Error envelope | `backend/app/core/exceptions.py`; generic 500 and validation response foundation | PASS for baseline tested contract; QA hardening still pending |
-| Structured logging | `backend/app/core/logging.py`; JSON formatter and baseline common-field redaction | PASS as baseline capability; not a security certification |
-| Container user | `backend/Dockerfile` specifies `USER app:app` | PASS |
-| Host port exposure | Compose backend and PostgreSQL bindings use `127.0.0.1` | PASS |
-| Frontend / simulator / business workflows | Placeholder or not implemented | NOT IMPLEMENTED |
+| Phase 01 — Foundation | Milestones 00, 00.1, and 00.2 | Repository/platform foundation, governance documentation, and runtime-readiness evidence. |
+| Phase 02 — Analysis & Design | Milestone 01 — Architecture and ADR finalization | Use cases, diagrams, architecture, ERD, proposed API contracts, wireframes, and owner decisions belong to the design/decision stage. |
+| Phase 03 — Backend foundation | Milestones 02 and 03; personnel API is scheduled within Milestone 04 | The Roadmap decomposes backend/database foundation and authentication/RBAC/audit into dependency-gated milestones. Scheduling the personnel-API slice under master data does not expand Charter scope. |
 
-## 5. Docker build-context review
+**Authority:** the Project Charter governs approved project scope and Charter phase labels. The Implementation Roadmap governs detailed execution order, milestone dependencies, and exit gates. Explicit Project Owner decisions and accepted ADRs remain required before dependent business implementation.
 
-The canonical base already contains `backend/.dockerignore`; it was created by PR #5. It previously excluded environment files, virtual environments, bytecode, common caches, and Git metadata, but did not cover all requested development artifacts.
+## 8. Open pull-request inventory
 
-The reconciliation adds coverage for:
+GitHub returned **14 OPEN pull requests** at inspection time. No PR was closed, retargeted, merged, or deleted in this task.
 
-- `.venv/` and `venv/`.
-- Python bytecode and `__pycache__/`.
-- pytest, mypy, and Ruff caches.
-- `.coverage*` and `htmlcov/`.
-- `*.log`, `*.tmp`, `temp/`, and `tmp/`.
-- `.vscode/`, `.idea/`, editor swap/backup files.
-- `.DS_Store`, `Thumbs.db`, and `desktop.ini`.
-- `.env` and `.env.*`, with `!.env.example` explicitly preserved.
+| PR | Branch / purpose | Relationship to PR #19 | Unique content or review context potentially lost if superseded |
+|---|---|---|---|
+| #1 | `chore/stage-0-governance-and-docs` — canonical governance/platform review | PR #19 uses this branch as its base | Canonical Stage 0 baseline, governance files, project documentation, platform foundation, and separate review path to `main`. Keep open for owner review. |
+| #2 | `feat/platform-readiness` — earlier readiness implementation | Diverged from the canonical line; comparison shows 5 commits on the PR branch not in canonical and 20 canonical commits not in the PR branch | Earlier `GET /ready` implementation, readiness CI/tests, and `docs/RUNTIME_READINESS.md`. Scope overlaps later platform work, but ancestry does not prove the whole PR is represented. Do not close as redundant by title alone. |
+| #3 | `docs/phase-01-adr-proposals` — proposed architecture decisions | Not part of PR #19 | `docs/PHASE_01_OWNER_DECISION_REVIEW.md` and ADR-0001 through ADR-0009. Owner decision proposals remain PROPOSED. |
+| #4 | `test/independent-qa-devsecops` — earlier independent QA/DevSecOps gates | Diverged from the current canonical line; based on the older PR #2 line | QA strategy, test matrix, CI quality gates, milestone acceptance/security reports, QA scripts, and tests. Its QA documentation/scripts are not in PR #19. Preserve for QA-owner review. |
+| #6 | `test/qa-platform-foundation-00-1` — platform foundation QA | Separate QA branch | Independent QA workflow, platform review report, QA dependency file, pinned-action/runtime scripts, and platform security tests. QA-owned; do not modify. |
+| #7 | `fix/qa-00-005-secret-redaction` — logging implementation fixes | Exact source head is integrated in PR #19 | Implementation diff is represented in PR #19; original PR comments and review history remain distinct. Keep unchanged pending review decision. |
+| #8 | `qa/gpt02-retest-303dbc5` — independent QA retest | Separate GPT-02 retest based on PR #7 source SHA | Independent retest workflow, QA tests, and runtime/security scripts. Its old baseline is not acceptance of PR #19; preserve and retest against the exact current candidate as assigned. |
+| #9 | `chore/stage0-validation-reconciliation` — Stage 0 documentation/build-context reconciliation | Exact head is an ancestor of PR #19 through PR #12 | Original reconciliation report, Docker-ignore work, and separate review history. Content is represented in integration ancestry; do not auto-close. |
+| #10 | `qa/gpt02-stage0-reconciliation-8156122` — independent Stage 0 QA | Separate QA branch; not merged into PR #19 | Independent QA workflow, design-consistency findings, decision register, defect register, acceptance matrix, QA scripts, and tests under `tests/qa/**`. QA-owned; do not modify. |
+| #11 | `docs/security-ci-design` — Security CI design proposal | Exact head is an ancestor of PR #19 through PR #13 | `docs/security/SECURITY_CI_DESIGN.md` and original design review context. Preserve review history and owner-review context. |
+| #12 | `fix/stage0-qa-findings-d001-dc01` — readiness wording/evidence remediation | Exact head is integrated in PR #19 | Architecture/readiness correction and validation-report evidence update are represented in PR #19; original review context remains distinct. |
+| #13 | `feat/stage0-security-ci-hardening` — security scanner implementation | Exact head is integrated in PR #19 | Security workflow, scanner scripts/configuration, fixture validation, and implementation documentation are represented in PR #19; preserve owner/security review history. |
+| #16 | `qa/gpt02-stage0-f6-008` — F6 assertion correction | Separate QA branch based on PR #10 | `tests/qa/test_logging_security_contracts.py` assertion corrections and `docs/qa/G02-1_F6_ASSERTION_CORRECTION_REPORT.md`. QA-owned; not in PR #19. |
+| #19 | `integration/stage0-wave2` — Wave 2 integration candidate | Current candidate under review | Combined Stage 0 integration diff and exact-head CI evidence; keep OPEN/DRAFT pending independent QA and owner review. |
 
-The Docker Compose backend build context is `./backend`. The ignore file is therefore located at `backend/.dockerignore`, where Docker applies it to that context. The existing Dockerfile's required `requirements.txt`, `app/`, `migrations/`, and `alembic.ini` paths are not excluded. No source or migration exclusion was added.
+**Inventory conclusion:** ancestry confirms that #7, #9, #11, #12, and #13 are represented in PR #19. It does not prove that #2 or #4 are wholly redundant, and it does not make any QA-owned PR (#4, #6, #8, #10, #16) disposable. All original PRs remain untouched; closure/retarget decisions belong to the Project Owner.
 
-The exact reconciliation commit's Docker build and Compose checks must pass in its own GitHub Actions run before this change is considered validated.
+## 9. Documentation reconciliation changes in this Draft PR
 
-## 6. README accuracy
+The documentation branch changes only these four Markdown files:
 
-The README now distinguishes the current platform foundation from the documented future domain scope. It records the implemented configuration, session handling, liveness/readiness probes, request context, baseline JSON logging, non-root container, loopback port binding, and automated CI checks.
+- `README.md`
+- `docs/ERD.md`
+- `docs/IMPLEMENTATION_ROADMAP.md`
+- `docs/STAGE0_VALIDATION_REPORT.md`
 
-It explicitly states that personnel administration, authentication, RBAC, access processing, underground tracking, incident workflows, dashboard/reporting, simulator behavior, and production integration are not implemented. The simulation and safety disclaimer is retained.
+The updates:
+- Identify PR #19 as the current Stage 0 Wave 2 integration/evidence candidate, not PR #9.
+- Record OPEN / DRAFT / NOT MERGED status and exact head/base SHAs.
+- Correct stale scanner NOT RUN statements using exact-head Security CI evidence.
+- Record accepted/rejected checkpoint-reference behavior for DC-02 as proposed documentation only.
+- Add the Charter/Roadmap phase mapping without changing the Charter.
+- Separate implemented Stage 0 platform foundation, PR #19 candidate hardening, pending independent QA, proposed design, and blocked business implementation.
+- Document the open PR inventory and the unique content/review context to consider before superseding a PR.
 
-## 7. Dependency compatibility and deprecation warning
+No source code, tests, workflows, dependencies, runtime configuration, database model, migration, or QA-owned file is changed.
 
-The canonical dependency files include FastAPI, Starlette transitively, HTTPX, pytest, Ruff, and mypy. The canonical tests use `tests/api_client.py`, which constructs HTTPX `ASGITransport` and sends requests with `httpx.AsyncClient`; they do not use `starlette.testclient.TestClient`.
+## 10. Documentation checks and CI applicability
 
-Baseline evidence from main, commit `70d4623d64d6d7ee84b2776f351fd92897732547`, run [#49160914652](https://github.com/its-reinold/UG-SafeTrack/actions/runs/49160914652), reported `1 passed, 1 warning`. The warning was:
+The documentation review checks:
+- Exact PR, branch, and SHA references; consistent status language.
+- Presence of the requested sections and all 14 open PR inventory entries.
+- Charter scope/phase authority distinguished from Roadmap execution sequencing.
+- DC-02 accepted/rejected checkpoint behavior and submitted-code preservation.
+- No claim that business features or owner decisions are accepted.
+- Final newline and no whitespace-only blank lines; intentional two-space Markdown hard breaks in the legacy report are preserved.
 
-`StarletteDeprecationWarning: Using httpx with starlette.testclient is deprecated; install httpx2 instead.`
+**Workflow trigger limitation:** the current Platform CI `pull_request` trigger targets `main` and `chore/stage-0-governance-and-docs`; it does not target `integration/stage0-wave2`. Security CI's `pull_request` trigger targets `main`, `chore/stage-0-governance-and-docs`, and `docs/security-ci-design`; its `push` trigger includes `integration/**`, but not `docs/stage0-closure`. Therefore a Draft PR from `docs/stage0-closure` to `integration/stage0-wave2` will not automatically run those workflows under the current filters. Workflow changes are outside G01-A's documentation-only allowance.
 
-The canonical branch replaced that test-client usage with HTTPX ASGITransport. On the exact canonical HEAD SHA, run [#49713607628](https://github.com/its-reinold/UG-SafeTrack/actions/runs/49713607628) completed with 11 tests passing and no Starlette TestClient/httpx deprecation warning in the pytest output.
+The two exact-head PR #19 CI runs in Section 3 validate the integration baseline before this documentation-only PR. They are **not** CI evidence for the new documentation commit. No new CI run is claimed for this docs branch.
 
-No blind dependency upgrade was performed, and `httpx2` was not introduced. This is the evidence-backed compatibility resolution for the current test harness.
+## 11. Governance, risks, and owner decisions required
 
-## 8. Test and CI evidence
+- PR #19 must remain OPEN / DRAFT / NOT MERGED.
+- Do not merge this documentation PR or PR #19 into `main` or `chore/stage-0-governance-and-docs`.
+- Do not change ADR-0001 through ADR-0009 or OD-01 through OD-09 from PROPOSED/OPEN.
+- Do not create or modify business models, migrations, authentication, RBAC, business APIs, or business workflows.
+- Do not alter QA-owned files or change QA assertions.
+- Do not close, retarget, merge, or delete any original PR or branch.
+- GPT-02 must independently verify the exact PR #19 integration SHA; developer CI is not independent QA acceptance.
+- Project Owner workstation Docker smoke and Project Owner acceptance remain outstanding.
+- Scanner results remain scoped CI evidence, not certification.
 
-### Main baseline
+## 12. Handoff / next gate
 
-| Item | Result |
-|---|---|
-| Commit | `70d4623d64d6d7ee84b2776f351fd92897732547` |
-| Workflow run | [#49160914652](https://github.com/its-reinold/UG-SafeTrack/actions/runs/49160914652) |
-| Event | Push to `main` |
-| pytest | 1 passed, 1 warning |
-| Docker Compose smoke | Not included in this baseline workflow |
+**G01-A result:** documentation reconciliation is prepared on `docs/stage0-closure`; the exact PR #19 baseline and source ancestry were verified; only the four permitted Markdown files are changed. A Draft PR is required for manager review. Automated CI for the docs PR is not triggered by the current workflow filters, and this limitation is recorded rather than bypassed.
 
-### PR #5 source revision
+**G01-B remains gated** on the final G02-A independent QA report. Do not merge the documentation branch or QA branch into the integration candidate until the blocker/critical/high defect gate and the exact-branch ownership preflight pass.
 
-| Item | Result |
-|---|---|
-| Source commit | `074ac63f41bfd30e799a02c115af096cd2843ad5` |
-| Workflow run | [#49711102650](https://github.com/its-reinold/UG-SafeTrack/actions/runs/49711102650) |
-| Backend quality/PostgreSQL job | PASS |
-| Compose smoke job | PASS |
-
-### Canonical merged base revision
-
-| Item | Result |
-|---|---|
-| Exact commit | `06d5e8b6fe319e66ce57d22e5b67dc7c8a3f93bc` |
-| Workflow run | [#49713607628](https://github.com/its-reinold/UG-SafeTrack/actions/runs/49713607628) |
-| Event | Pull request; head branch `chore/stage-0-governance-and-docs` |
-| Backend quality/PostgreSQL job | PASS |
-| Ruff format check | PASS |
-| Ruff lint | PASS |
-| mypy | PASS |
-| pytest | **11 passed in 0.74s** |
-| Docker Compose config | PASS |
-| Docker image build and stack startup | PASS |
-| PostgreSQL health | PASS |
-| `GET /health` | HTTP 200; `{"status":"ok"}` |
-| `GET /ready` | HTTP 200; `{"status":"ready","dependencies":{"database":"ok"}}` |
-| Compose shutdown and volume cleanup | PASS |
-
-**Important:** These runs validate their exact recorded SHAs. They are historical baseline evidence and are not to be reused as proof that the new reconciliation commit passed. The reconciliation branch must receive its own CI result.
-
-## 9. Reconciliation implementation CI result
-
-The initial reconciliation implementation commit is `6f28a8de8a5f8b2e64d974e067e84ae5cab8472d`. Its own Pull Request #9 workflow completed successfully:
-
-- Workflow run: [#49730451117](https://github.com/its-reinold/UG-SafeTrack/actions/runs/49730451117).
-- Event: `pull_request`; branch: `chore/stage0-validation-reconciliation`.
-- Exact head SHA: `6f28a8de8a5f8b2e64d974e067e84ae5cab8472d`.
-- Backend quality/PostgreSQL job: PASS.
-- Ruff format check: PASS.
-- Ruff lint: PASS — all checks passed.
-- mypy: PASS — no issues in 10 source files.
-- pytest: **11 passed in 0.51s** against the PostgreSQL service.
-- Docker Compose configuration validation: PASS.
-- Backend image build and Compose startup: PASS.
-- PostgreSQL container health: PASS.
-- `GET /health`: HTTP 200; `{"status":"ok"}`.
-- `GET /ready`: HTTP 200; `{"status":"ready","dependencies":{"database":"ok"}}
-`.
-- Compose shutdown and volume cleanup: PASS.
-- No Starlette TestClient/httpx deprecation warning appeared in this pytest output.
-
-The PostgreSQL service log included non-fatal image initialization notices about unavailable system locales and the image's default local trust authentication. The workflow still completed the database health check, application checks, and teardown successfully; these messages are not test failures.
-
-This run validates the three-file reconciliation implementation on the exact SHA above. A subsequent documentation-only refresh of this report is a separate commit and is subject to the updated PR #9 workflow check. Do not reuse run #49730451117 as evidence for that later report-only commit.
-
-### 9.1 D-001 — current PR #9 head and final CI evidence
-
-The current corrective baseline is **PR #9**: [https://github.com/its-reinold/UG-SafeTrack/pull/9](https://github.com/its-reinold/UG-SafeTrack/pull/9).
-
-| Evidence item | Verified value |
-|---|---|
-| Pull request | **#9 — OPEN, DRAFT, NOT MERGED** |
-| Base branch | `chore/stage-0-governance-and-docs` |
-| Exact base SHA | `06d5e8b6fe319e66ce57d22e5b67dc7c8a3f93bc` |
-| Head branch | `chore/stage0-validation-reconciliation` |
-| Exact current/final head SHA | `8156122dad41a4dc278ba7feac24ccefdf1b67b0` |
-| Initial reconciliation implementation commit | `6f28a8de8a5f8b2e64d974e067e84ae5cab8472d` |
-| Initial CI evidence | [Run #49730451117 — SUCCESS](https://github.com/its-reinold/UG-SafeTrack/actions/runs/49730451117), on exact head `6f28a8de8a5f8b2e64d974e067e84ae5cab8472d` |
-| Final report-refresh CI evidence | [Run #49730638642 — SUCCESS](https://github.com/its-reinold/UG-SafeTrack/actions/runs/49730638642), on exact head `8156122dad41a4dc278ba7feac24ccefdf1b67b0` |
-
-The two CI runs are separate evidence for separate PR #9 head commits; the initial run is not substituted for the final-head run. Both runs completed the backend quality/PostgreSQL job and the Compose smoke job successfully.
-
-**Final-head results (run #49730638642):**
-- Ruff format check: **PASS**.
-- Ruff lint: **PASS**.
-- mypy: **PASS**.
-- PostgreSQL-backed pytest: **11 passed**.
-- Docker Compose configuration validation: **PASS**.
-- Backend image build and Compose startup: **PASS**.
-- PostgreSQL-backed application health/readiness smoke test: **PASS** — `GET /health` and `GET /ready` returned the expected HTTP 200 responses.
-- Compose shutdown and cleanup: **PASS**.
-
-**Initial-commit results (run #49730451117):** Ruff format/lint, mypy, 11 PostgreSQL-backed tests, Compose configuration/build/startup, PostgreSQL health, `GET /health`, `GET /ready`, and cleanup all completed successfully on the exact initial commit `6f28a8d...`.
-
-These results are only CI evidence for the stated SHAs. They do **not** establish independent GPT-02 QA acceptance, Project Owner workstation Docker execution, or Project Owner acceptance. PR #9 remains Draft and unmerged.
-
-### 9.2 Current independent QA findings and outstanding limitations
-
-- **D-001:** the report's missing final PR #9 SHA / CI evidence is addressed by this subsection. The new corrective documentation PR is still a separate review item.
-- **DC-01:** the stale `docs/ARCHITECTURE.md` readiness wording is addressed in the independent documentation corrective branch; it must not be represented as merged into PR #9.
-- **D-002 / QA-00-005:** PR #7's exact implementation source is integrated in Draft PR #19. The integration branch adds regression fixes for the previously recorded redaction edge cases; developer CI is green on implementation SHA `bcf2d95d0a50ab57ad285d88dde3c6b2b408d2d4`. Independent GPT-02 retest / acceptance remains pending in the separate PR #8 process.
-- Independent GPT-02 QA: **NOT VERIFIED / NOT ACCEPTED**.
-- Project Owner workstation Docker smoke test: **NOT VERIFIED**.
-- No claim is made that GPT-02 local tests passed.
-- Business schema, business workflows, authentication/RBAC, frontend, and simulator remain outside the Stage 0 implementation scope.
-
-## 10. Outstanding QA findings and limitations
-
-### QA-00-005 — logging secret redaction
-
-The exact implementation source from PR #7 (`303dbc5c16b44f08f5be86eead9b5a4b4a56cab4`) is included in the integration branch via merge commit `26799ab2d4889e27c4ed57297d68f74364fa40bf`. The original PR #7 remains open, Draft, and unchanged; PR #19 is the combined integration review target.
-
-The earlier technical review identified gaps in Basic Authorization remainder handling, quoted secrets with whitespace, unsupported bytes/custom values being stringified, free-text DSN/connection-string coverage, and alias regression coverage. These implementation gaps were addressed in the integration branch:
-
-- Authorization values are redacted as a complete value, including Basic credentials.
-- Quoted credential assignments containing whitespace are redacted as a whole.
-- DSN and connection-string text and supported database URL schemes are redacted.
-- Bytes and unsupported custom objects are not passed through `default=str`; they are replaced with safe markers.
-- Additional tests cover these cases and preserve safe values / original structured field names.
-
-The final implementation/test SHA for this security correction is `bcf2d95d0a50ab57ad285d88dde3c6b2b408d2d4`. On that exact SHA, Platform CI reported **34 passed**, and Security CI passed Gitleaks, pip-audit, and Bandit. These are developer CI results only, not independent QA acceptance or security certification.
-
-### QA-00-006 — request correlation on errors
-
-The request-correlation source implementation from PR #7 is integrated into Draft PR #19. Additional edge-case changes on the integration branch now:
-
-- Reject non-ASCII request IDs as invalid instead of lossy ASCII decoding.
-- Log matched route templates rather than raw request paths, preventing path-token values from being copied into request/error logs.
-- Ignore caller-supplied mapped error messages and emit allowlisted status messages while preserving a valid application error code. The established safe `DATABASE_UNAVAILABLE` response contract remains `Database is not ready.`.
-
-Regression coverage verifies malformed-byte IDs, path-token non-disclosure, mapped error message non-disclosure, duplicate-header prevention, correlation consistency, and concurrent error isolation. Platform CI on implementation SHA `bcf2d95d0a50ab57ad285d88dde3c6b2b408d2d4` reports **34 passed**.
-
-PR #8 remains the separate GPT-02 retest and is not modified. Independent QA acceptance remains pending.
-
-### Other outstanding limitations
-
-- Project Owner workstation Docker Compose smoke: **NOT VERIFIED**; the implementation environment did not provide a Docker CLI/daemon.
-- Business schema and migrations: **NOT IMPLEMENTED** and not authorized.
-- Authentication and RBAC business implementation: **NOT IMPLEMENTED**.
-- Phase 01 architecture decisions: **BLOCKED** pending owner decisions; ADR-0001..ADR-0009 remain PROPOSED.
-- Phase 02 business implementation: **BLOCKED** pending the required preceding architecture and owner approvals.
-- License: **NOT VERIFIED / OWNER DECISION REQUIRED**; no LICENSE file was added.
-- Security scanning tools not present in the current CI workflow (for example, Bandit, pip-audit, or Gitleaks): **NOT RUN**.
-
-## 11. Reconciliation execution status
-
-| Check | Status at the time this report was prepared |
-|---|---|
-| Remote main/canonical branch map | PASS |
-| PR #5 merge and canonical tree reconciliation | PASS |
-| README reconciliation | Prepared in this branch |
-| Docker ignore expansion | Prepared in this branch |
-| Historical canonical CI evidence | PASS on exact base SHA `06d5e8b...` |
-| Initial reconciliation implementation commit `6f28a8de8a5f8b2e64d974e067e84ae5cab8472d` | PASS — PR #9 run [#49730451117](https://github.com/its-reinold/UG-SafeTrack/actions/runs/49730451117) on the exact SHA |
-| Independent GPT-02 QA | NOT VERIFIED |
-| Project Owner workstation Docker smoke | NOT VERIFIED |
-| Stage 0 full acceptance | BLOCKED |
-
-## 12. Governance and acceptance boundary
-
-This reconciliation does not modify `main`, PR #2, PR #3, PR #4, PR #6, PR #7, or PR #8. No PR is merged or retargeted by this work.
-
-No ADR or Open Decision is approved. No LICENSE is selected. No database migration or business functionality is introduced.
-
-The reconciliation Draft PR targets `chore/stage-0-governance-and-docs`. GPT-02 must independently inspect the exact final PR head after the implementation CI result is available. ChatGPT Main retains engineering review responsibility, and the Project Owner retains final acceptance authority.
+**G01-C may begin only after G01-A documentation handoff is complete**, with a fresh integration-head preflight. All design outputs must remain PROPOSED; no implementation is authorized by G01-C.

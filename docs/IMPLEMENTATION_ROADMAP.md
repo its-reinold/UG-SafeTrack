@@ -35,60 +35,50 @@
 
 Milestones may be split into smaller pull requests where that makes review and rollback safer. Dependencies must remain respected even when work is split.
 
+## 2.1 Charter / Roadmap phase-number mapping and authority
+
+The Project Charter phase labels and the Implementation Roadmap milestone labels serve different planning purposes. Keep both labels as written; do not silently renumber or redefine the Charter.
+
+| Project Charter phase (scope authority) | Implementation Roadmap milestone(s) (execution decomposition) | Relationship |
+|---|---|---|
+| Phase 01 — Foundation | Milestones 00, 00.1, and 00.2 | Repository/platform foundation, governance documentation, and runtime-readiness evidence. |
+| Phase 02 — Analysis & Design | Milestone 01 — Architecture and ADR finalization | Design work (use cases, activity diagrams, architecture, ERD, proposed API contracts, wireframes, and owner decisions) is handled in the design/decision milestone. |
+| Phase 03 — Backend foundation | Milestones 02 and 03; the personnel-API slice is scheduled in Milestone 04 | The Roadmap decomposes database/backend core and authentication/RBAC/audit into separate dependency-gated milestones. The Charter's personnel-API scope is scheduled within the Roadmap's master-data sequence; this mapping does not expand the Charter scope. |
+
+**Source of authority:** the Project Charter governs approved project scope and Charter phase labels. This Roadmap governs detailed implementation order, dependencies, and milestone exit gates. Explicit Project Owner decisions and accepted ADRs remain necessary before dependent business implementation.
+
 ## 3. Current milestone status
 
-### Stage 00 — Foundation
+### Stage 00 — Stage 0 platform foundation
 
-**Observed baseline:** FastAPI liveness endpoint, PostgreSQL Compose service, SQLAlchemy/Alembic scaffolding, logical specifications, one pytest health test, and a GitHub Actions workflow are present.
+**Status: PLATFORM FOUNDATION PRESENT; Wave 2 integration candidate remains under Draft review.**
 
-**Not implemented at this stage:** business ORM models, physical business tables, migrations, authentication, RBAC, access/tracking/incident business logic, frontend UI, and simulator behavior.
+- Canonical review base: `chore/stage-0-governance-and-docs`, SHA `06d5e8b6fe319e66ce57d22e5b67dc7c8a3f93bc`; its review PR remains separate from `main`.
+- Latest integration candidate: PR #19, branch `integration/stage0-wave2`, SHA `1b17d5173879f0adb34ebde404c04ee044847bf6`; PR #19 remains OPEN / DRAFT / NOT MERGED.
+- Platform Foundation CI run [#49967207606](https://github.com/its-reinold/UG-SafeTrack/actions/runs/49967207606) and Security CI run [#49967207623](https://github.com/its-reinold/UG-SafeTrack/actions/runs/49967207623) succeeded on the exact PR #19 head. These are developer CI results only.
+- The platform foundation includes FastAPI liveness/readiness, validated configuration, database session lifecycle, PostgreSQL 17 Compose infrastructure, and Alembic scaffolding without business tables/migrations.
+- The PR #19 candidate consolidates structured-log redaction/request-correlation regression coverage and Security CI (Gitleaks, pip-audit, Bandit). It has not been merged into the canonical review base.
 
-**Main-branch baseline:** the observed `main` commit contains the liveness-only `GET /health` endpoint and one health test. A separate Draft PR #2 adds `GET /ready` and PostgreSQL-backed CI; its CI run #4 passed 3 tests against PostgreSQL 17.12. The branch is not merged into `main`.
-
-**Outstanding validation:** Docker Compose full-stack startup on a developer workstation remains NOT RUN. Business models, migrations, authentication, RBAC, domain services, frontend, and simulator remain NOT IMPLEMENTED.
+**Not implemented / not authorized:** business ORM models, physical business tables, migrations, authentication, RBAC, access/tracking/incident business logic, frontend UI, and simulator behavior.
 
 ### Stage 00.1 — Governance and documentation
 
-Deliverables:
+The Stage 0 documentation is being reconciled against PR #19 as the current integration/evidence candidate. PR #19 is not described as canonical or accepted. Original PRs and QA-owned documentation remain separate review items. Charter scope and phase labels are preserved; the phase-number crosswalk in this Roadmap explains the execution decomposition.
 
-- Root README with accurate Stage 0 status and reproducible local instructions.
-- Development workflow.
-- Implementation roadmap.
-- ADR process and template.
-- Pull request template.
-- Updated Stage 0 validation report with evidence and limitations.
+### Stage 00.2 — Platform runtime readiness and security CI
 
-Exit gate: documentation is internally consistent, current test status is evidenced, and no unfinished feature is described as implemented.
+The canonical review base contains separate liveness and database-readiness semantics, a PostgreSQL 17 CI service, and Compose smoke coverage. The PR #19 integration candidate's exact-head Platform CI and Security CI both succeeded. Workflow logs record 34 PostgreSQL-backed tests passing, successful health/readiness responses, and successful Gitleaks, pip-audit, and Bandit jobs.
 
-### Stage 00.2 — Platform runtime readiness
-
-**Status: IN PROGRESS / CONDITIONAL PASS.** The separate branch `feat/platform-readiness` (Draft PR #2) adds a database-backed `GET /ready`, preserves dependency-independent `GET /health`, makes the Compose backend health check use readiness, loopback-binds the local PostgreSQL port, and runs three tests against a PostgreSQL 17.12 CI service.
-
-**Evidence:** GitHub Actions run #4 completed successfully; its test step reported `3 passed in 0.50s`. The test-typing and evidence-documentation follow-up commits were locally re-tested (3 passed). The workstation Docker Compose smoke test is NOT RUN because the current execution environment has no Docker daemon. Do not mark this milestone fully PASS until that local runtime check is recorded.
+**Outstanding validation:** Docker Compose execution on the Project Owner's own workstation remains NOT VERIFIED. Independent GPT-02 QA on the exact PR #19 head and Project Owner acceptance remain PENDING. Successful developer CI does not close those gates.
 
 ### Stage 01 — Architecture and decision finalization
 
-The following decisions are open in the current specification and must not be silently assumed:
-
-| ID | Decision | Required outcome before schema implementation |
-|---|---|---|
-| OD-01 | Tag assignment cardinality and reassignment history | Define active assignment uniqueness and historical reassignment representation |
-| OD-02 | Tracking-event tie-break for equal detection timestamps | Define deterministic ordering and ambiguity behavior |
-| OD-03 | Tracking freshness threshold and possible per-zone differences | Define configurable freshness behavior |
-| OD-04 | Incident lifecycle and allowed transitions | Define valid incident states and transitions |
-| OD-05 | Incident location granularity | Confirm the location reference/model |
-| OD-06 | Timestamp ingestion, timezone, and normalization | Define accepted timestamp format, UTC storage, and ordering |
-| OD-07 | Audit retention and system actor policy | Define actor representation and retention policy |
-| OD-08 | Idempotency, replay protection, and canonical event ordering | Define retry/replay handling and stable event-ingestion ordering |
-| OD-09 | Incident snapshot point and isolation semantics | Define the snapshot's logical time boundary and transaction/isolation strategy |
-
-The project owner must explicitly approve each of OD-01 through OD-09. Record each approved decision in a numbered ADR; link the ADR from SPEC and ERD where applicable. A recommendation or implementation agent's proposal is not approval. If a decision is not approved, leave it open and block only the dependent implementation.
-
-Also finalize the canonical backend package structure, API error format, pagination and versioning conventions, role/permission matrix, transaction strategy for A07 and E02, and synthetic seed-data scope.
-
-Exit gate: every blocking design decision has explicit owner approval and an ADR; API/data contracts are mutually consistent.
+**Status: BLOCKED pending explicit Project Owner decisions.** OD-01 through OD-09 and ADR-0001 through ADR-0009 remain OPEN / PROPOSED. Current design material is not approval to create a business schema, migration, authentication, RBAC, or business endpoint.
 
 ### Stage 02 — Backend core and database
+
+**Status: BLOCKED / NOT STARTED.** This milestone is planned only. Do not create business models, tables, migrations, or seed data until required architecture decisions and Project Owner approvals are complete.
+
 
 Scope:
 
@@ -104,6 +94,9 @@ Scope:
 Exit gate: empty PostgreSQL database upgrades to head; expected tables and constraints exist; Alembic reports no model/migration drift; migration rollback/recovery behavior is tested; integration tests pass using PostgreSQL; no production credentials or real operational data are introduced.
 
 ### Stage 03 — Authentication, RBAC, and audit foundation
+
+**Status: BLOCKED / NOT STARTED.** Authentication, token/session handling, RBAC enforcement, and business audit implementation remain unapproved and must not be introduced from proposal text alone.
+
 
 Scope:
 
