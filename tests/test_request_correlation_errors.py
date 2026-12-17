@@ -309,7 +309,7 @@ def test_malformed_non_ascii_request_id_is_replaced_not_lossily_decoded() -> Non
         "state": {},
     }
     middleware = RequestContextMiddleware(app)  # type: ignore[arg-type]
-    await middleware(scope, receive, send)  # type: ignore[arg-type]
+    asyncio.run(middleware(scope, receive, send))  # type: ignore[arg-type]
 
     generated_id = captured["request_id"]
     assert generated_id != "valid-prefix--suffix"
