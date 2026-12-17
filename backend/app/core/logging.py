@@ -38,8 +38,8 @@ _ASSIGNMENT_PATTERN = re.compile(
     r"private[_\s-]?key|signing[_\s-]?key|token|access[_\s-]?token|"
     r"refresh[_\s-]?token|cookie|set[_\s-]?cookie|"
     r"x?[_\s-]?api[_\s-]?key|database[_\s-]?url|db[_\s-]?url)\b"
-    rf"\s*[:=]\s*)({ _SECRET_VALUE_PATTERN })"
-).replace(" ", "" )
+    rf"\s*[:=]\s*)({_SECRET_VALUE_PATTERN})"
+)
 _AUTHORIZATION_PATTERN = re.compile(
     r"""(?i)(\bauthorization\b\s*[:=]\s*)(?:"[^"]*"|'[^']*'|[^\r\n,;]+)"""
 )
