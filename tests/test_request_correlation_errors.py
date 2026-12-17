@@ -279,7 +279,6 @@ def test_request_completion_logging_remains_functional_for_normal_response() -> 
     assert completion_logs[0]["http_status"] == 200
 
 
-
 def test_malformed_non_ascii_request_id_is_replaced_not_lossily_decoded() -> None:
     captured: dict[str, str] = {}
     messages: list[dict[str, object]] = []

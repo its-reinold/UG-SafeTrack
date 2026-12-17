@@ -226,7 +226,6 @@ def test_db_url_08_preserves_safe_text_without_database_url() -> None:
     assert payload["message"] == message
 
 
-
 def test_authorization_basic_credentials_are_fully_redacted() -> None:
     message = "request failed: Authorization: Basic synthetic-basic-auth-secret"
     payload = _format_json_payload(message)
