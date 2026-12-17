@@ -25,7 +25,7 @@ _STATUS_MESSAGES = {
     409: "The request conflicts with the current resource state.",
     429: "Too many requests. Try again later.",
     500: "An unexpected server error occurred.",
-    503: "The service is temporarily unavailable.",
+    503: "Database is not ready.",
 }
 
 

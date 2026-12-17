@@ -224,7 +224,7 @@ def test_handled_400_404_422_and_503_keep_the_same_correlation_contract() -> Non
 
     assert "synthetic-private-detail" not in response.text
     assert "synthetic-private-db-password" not in response.text
-    assert response.json()["error"]["message"] == "The service is temporarily unavailable."
+    assert response.json()["error"]["message"] == "Database is not ready."
 
 
 def test_concurrent_unhandled_errors_keep_request_ids_isolated() -> None:
