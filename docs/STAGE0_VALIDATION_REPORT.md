@@ -42,8 +42,8 @@ The canonical branch is 20 commits ahead of `main`, 0 commits behind, with `main
 | #3 | `docs/phase-01-adr-proposals` | Open, Draft | Keep Draft; ADR-0001..ADR-0009 remain PROPOSED |
 | #4 | `test/independent-qa-devsecops` | Open, Draft; based on the older runtime-readiness line | Not independent QA acceptance of the current canonical head |
 | #6 | `test/qa-platform-foundation-00-1` | Open, Draft | GPT-02 QA work; do not modify |
-| #7 | `fix/qa-00-005-secret-redaction` | Open, Draft | Separate logging/request-correlation remediation; untouched |
-| #8 | `qa/gpt02-retest-303dbc5` | Open, Draft; based on PR #7 | Separate GPT-02 retest; untouched |
+| #7 | `fix/qa-00-005-secret-redaction` | Open, Draft; source head integrated by PR #19, original PR unchanged | Keep original PR open for its own review; use PR #19 as the combined Stage 0 integration review target |
+| #8 | `qa/gpt02-retest-303dbc5` | Open, Draft; based on PR #7 | Independent GPT-02 retest remains separate and pending; untouched |
 
 PR #1 remains a Draft review path from the canonical branch to `main`. PR #5 is merged only into the canonical governance branch; this report does not merge the canonical branch into `main`.
 
@@ -204,7 +204,7 @@ These results are only CI evidence for the stated SHAs. They do **not** establis
 
 - **D-001:** the report's missing final PR #9 SHA / CI evidence is addressed by this subsection. The new corrective documentation PR is still a separate review item.
 - **DC-01:** the stale `docs/ARCHITECTURE.md` readiness wording is addressed in the independent documentation corrective branch; it must not be represented as merged into PR #9.
-- **D-002 / QA-00-005:** structured logging secret-redaction remediation and retest remain isolated in PR #7 / PR #8. This report does not claim the critical logging defect is fixed or independently retested.
+- **D-002 / QA-00-005:** PR #7's exact implementation source is integrated in Draft PR #19. The integration branch adds regression fixes for the previously recorded redaction edge cases; developer CI is green on implementation SHA `bcf2d95d0a50ab57ad285d88dde3c6b2b408d2d4`. Independent GPT-02 retest / acceptance remains pending in the separate PR #8 process.
 - Independent GPT-02 QA: **NOT VERIFIED / NOT ACCEPTED**.
 - Project Owner workstation Docker smoke test: **NOT VERIFIED**.
 - No claim is made that GPT-02 local tests passed.
@@ -214,15 +214,29 @@ These results are only CI evidence for the stated SHAs. They do **not** establis
 
 ### QA-00-005 — logging secret redaction
 
-PR #7 remains a separate Draft implementation and is not part of the canonical branch. GPT-01's second technical review of that PR recorded unresolved cases including Basic Authorization remainder leakage, quoted secrets containing whitespace, unsupported bytes/custom objects reaching JSON serialization through `default=str`, free-text connection-string/DSN coverage gaps, and incomplete alias regression coverage.
+The exact implementation source from PR #7 (`303dbc5c16b44f08f5be86eead9b5a4b4a56cab4`) is included in the integration branch via merge commit `26799ab2d4889e27c4ed57297d68f74364fa40bf`. The original PR #7 remains open, Draft, and unchanged; PR #19 is the combined integration review target.
 
-The baseline canonical logger provides common-field redaction only. It must not be described as fully hardened or independently accepted.
+The earlier technical review identified gaps in Basic Authorization remainder handling, quoted secrets with whitespace, unsupported bytes/custom values being stringified, free-text DSN/connection-string coverage, and alias regression coverage. These implementation gaps were addressed in the integration branch:
+
+- Authorization values are redacted as a complete value, including Basic credentials.
+- Quoted credential assignments containing whitespace are redacted as a whole.
+- DSN and connection-string text and supported database URL schemes are redacted.
+- Bytes and unsupported custom objects are not passed through `default=str`; they are replaced with safe markers.
+- Additional tests cover these cases and preserve safe values / original structured field names.
+
+The final implementation/test SHA for this security correction is `bcf2d95d0a50ab57ad285d88dde3c6b2b408d2d4`. On that exact SHA, Platform CI reported **34 passed**, and Security CI passed Gitleaks, pip-audit, and Bandit. These are developer CI results only, not independent QA acceptance or security certification.
 
 ### QA-00-006 — request correlation on errors
 
-PR #7 also contains request-correlation remediation. The previous GPT-01 review recorded follow-up warnings concerning handled-error assertion coverage, mapped HTTP detail message pass-through, lossy ASCII decoding of incoming IDs, and raw request paths in logs.
+The request-correlation source implementation from PR #7 is integrated into Draft PR #19. Additional edge-case changes on the integration branch now:
 
-PR #8 is the separate GPT-02 retest. Neither PR #7 nor PR #8 was changed by this reconciliation. Independent QA acceptance remains pending.
+- Reject non-ASCII request IDs as invalid instead of lossy ASCII decoding.
+- Log matched route templates rather than raw request paths, preventing path-token values from being copied into request/error logs.
+- Ignore caller-supplied mapped error messages and emit allowlisted status messages while preserving a valid application error code. The established safe `DATABASE_UNAVAILABLE` response contract remains `Database is not ready.`.
+
+Regression coverage verifies malformed-byte IDs, path-token non-disclosure, mapped error message non-disclosure, duplicate-header prevention, correlation consistency, and concurrent error isolation. Platform CI on implementation SHA `bcf2d95d0a50ab57ad285d88dde3c6b2b408d2d4` reports **34 passed**.
+
+PR #8 remains the separate GPT-02 retest and is not modified. Independent QA acceptance remains pending.
 
 ### Other outstanding limitations
 
