@@ -11,6 +11,8 @@ from fastapi import FastAPI
 
 from app.core.request_context import get_request_id
 from tests.qa.client import async_request, request
+
+
 def test_missing_client_id_generates_safe_response_id(isolated_api: FastAPI) -> None:
     response = request(isolated_api, "GET", "/qa/health")
 
