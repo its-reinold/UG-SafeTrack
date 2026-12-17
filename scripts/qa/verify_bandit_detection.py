@@ -9,15 +9,6 @@ import tempfile
 from pathlib import Path
 
 
-SYNTHETIC_VULNERABLE_SOURCE = """\
-import subprocess
-
-
-def synthetic_probe() -> None:
-    subprocess.run("echo GPT02_SYNTHETIC_BANDIT_PROBE", shell=True, check=False)
-"""
-
-
 def main() -> int:
     """Run Bandit on an isolated temporary sample and require B602 detection."""
     with tempfile.TemporaryDirectory(prefix="gpt02-bandit-probe-") as temp_dir:
@@ -60,6 +51,15 @@ def main() -> int:
     print("PASS: Bandit detected B602 in an isolated synthetic probe.")
     print("PASS: the probe was created in a temporary directory and not committed.")
     return 0
+
+
+SYNTHETIC_VULNERABLE_SOURCE = """\
+import subprocess
+
+
+def synthetic_probe() -> None:
+    subprocess.run("echo GPT02_SYNTHETIC_BANDIT_PROBE", shell=True, check=False)
+"""
 
 
 if __name__ == "__main__":
