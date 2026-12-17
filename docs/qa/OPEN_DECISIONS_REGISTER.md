@@ -1,0 +1,54 @@
+# UG-SafeTrack — Open Decisions Register
+
+- Assignment: UGST-QA-STAGE0-RECONCILIATION-004
+- Reviewed baseline: 8156122dad41a4dc278ba7feac24ccefdf1b67b0
+- Related governance PR: [PR #3 — Phase 01 ADR proposals](https://github.com/its-reinold/UG-SafeTrack/pull/3)
+- Review date: 16 December 2026
+- Decision authority: Project Owner
+
+## Governance rule
+
+All OD-01 through OD-09 remain OPEN / PROPOSED. The ADR proposals exist in the separate Draft PR #3 branch, not as accepted decisions in the PR #9 target baseline. Their recommendations are not approvals. No recommendation in this register authorizes schema changes, migrations, API implementation, or Phase 03.
+
+The PR #3 proposal set was inspected at head 08cab522481a06b1d53acdfc3672f86bfa72cc40. Each numbered ADR identifies the Project Owner as decision owner and states that approval is required / not approved. PR #3 remains OPEN — DRAFT — NOT MERGED.
+
+## Decision summary
+
+| Decision ID | Exact existing title | Current status | Problem statement | Options available | Advantages / disadvantages | Technical impact and affected components | Dependency | GPT-02 recommendation (not a decision) | Project Owner decision | Approval evidence | Decision date |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| OD-01 | Tag Assignment Lifecycle | OPEN / PROPOSED | Tag-to-personnel cardinality and reassignment history are undefined; event rows store both tag and personnel references | A: current assignment pointer plus append-only audit; B: tag_assignments history table; C: multiple active tags per person | A preserves the 12-table model but depends on audit history; B provides direct assignment history but adds a table; C is flexible but makes resolution and scan policy harder | tags, personnel, access_events, tracking_events, uniqueness and composite FK rules | Before tag schema and ingestion logic | Prefer one active tag per personnel for the initial prototype only if historical event-time references and reassignment audit are retained; choose a separate history table if queryable assignment periods are required | PENDING | None; ADR-0001 remains PROPOSED in PR #3 | 2026-12-16 proposal date only |
+| OD-02 | Equal Tracking Timestamp Handling | OPEN / PROPOSED | Multiple tracking detections can share detected_at; ordering by UUID or insertion order does not prove event order | A: server received_at secondary order; B: treat equal newest detected_at as AMBIGUOUS; C: trusted monotonic device sequence | A is deterministic when receipt times differ but receipt order is not physical source order; B is conservative but returns ambiguity more often; C offers source ordering but needs trusted device identity/lifecycle | tracking_events, latest-detection query, tracking response status, simulator contract | Before T03 and tracking API | Keep detected_at separate from received_at; use a unique secondary ordering only when approved; otherwise return AMBIGUOUS rather than arbitrarily selecting a checkpoint | PENDING | None; ADR-0002 remains PROPOSED in PR #3 | 2026-12-16 proposal date only |
+| OD-03 | Tracking Freshness Threshold | OPEN / PROPOSED | T04/T06 require FRESH, STALE, and UNKNOWN but no age threshold or per-zone policy is approved | A: global configurable threshold; B: per-zone/checkpoint threshold; C: timestamp only / no stale classification | A is simple and adjustable; B is flexible but increases configuration and governance; C avoids false precision but fails the requested freshness contract | tracking query, configuration, API response age/status, frontend | Before tracking status implementation | Prefer a global config for initial synthetic demonstration; PR #3 proposes 300 seconds but this is not approved and is not an operational safety threshold | PENDING | None; ADR-0003 remains PROPOSED in PR #3 | 2026-12-16 proposal date only |
+| OD-04 | Incident Lifecycle and Transitions | OPEN / PROPOSED | Incident-level states and allowed transitions are not defined; they must remain distinct from per-personnel incident statuses | A: OPEN to CLOSED only; B: richer OPEN/ACKNOWLEDGED/RESOLVED/CLOSED; C: free-form statuses | A is small and testable; B models more workflow states but adds complexity; C is easy to start but undermines validation and reporting | incidents.status, incident service, permissions, audit events, UI actions | Before incident model/API | Prefer a finite state machine with explicit transitions and terminal-state rules; the specific state vocabulary requires Project Owner approval | PENDING | None; ADR-0004 remains PROPOSED in PR #3 | 2026-12-16 proposal date only |
+| OD-05 | Incident Location Granularity | OPEN / PROPOSED | The incident location reference may represent a site, zone, checkpoint, or other value; a physical coordinate is outside the simulation boundary | A: site; B: synthetic zone; C: checkpoint; D: free-form text | A is broad; B aligns with the ERD and remains illustrative; C may imply false precision; D is flexible but inconsistently validated | incidents.location_zone_id or alternative field, API schema, UI labels, reporting | Before incident schema | Prefer a synthetic zone reference without real coordinates if the Owner confirms that the prototype needs a location; support explicit UNKNOWN if location may be absent | PENDING | None; ADR-0005 remains PROPOSED in PR #3 | 2026-12-16 proposal date only |
+| OD-06 | Event Timestamp and UTC Policy | OPEN / PROPOSED | event_at and detected_at have no approved ingestion, timezone, normalization, source-time, or receipt-time semantics | A: naive local timestamps; B: timezone-aware UTC instants plus server receipt time; C: server time only | A is ambiguous across machines; B preserves source time and server ordering but requires validation/metadata; C is robust against client clocks but loses source detection time | access_events.event_at, tracking_events.detected_at, API validation, freshness and ordering | Before event persistence and temporal calculations | Prefer timezone-aware UTC with explicit source-vs-received semantics and an injectable clock; PR #3 proposes a 60-second future skew but the value remains unapproved | PENDING | None; ADR-0006 remains PROPOSED in PR #3 | 2026-12-16 proposal date only |
+| OD-07 | Audit Actor Model and Retention | OPEN / PROPOSED | audit_logs.actor_user_id is insufficient to distinguish system actions if nullability is not specified; retention period is undefined | A: nullable actor_user_id; B: actor_type USER/SYSTEM plus optional user FK; C: dedicated SYSTEM user row | A is simple but NULL is ambiguous; B is explicit but adds constraints/metadata; C avoids null actor but can misrepresent an automated event as a human account | audit_logs, actor FK/check constraints, retention and archival process, audit service | Before audit schema and automated/system event implementation | Prefer explicit USER/SYSTEM actor semantics over unexplained NULL; define retention and deletion/archival behavior before migration | PENDING | None; ADR-0007 remains PROPOSED in PR #3 | 2026-12-16 proposal date only |
+| OD-08 | Event Idempotency and Replay Protection | OPEN / PROPOSED | Simulator retries can create duplicate access/tracking events; replay semantics and canonical event order are undefined | A: ignore/accept retries as new submissions; B: required idempotency key plus canonical payload fingerprint; C: infer duplicates from event content/time | A creates duplicate history; B provides safe retry and conflicting-key detection but needs storage/retention contract; C can suppress legitimate identical detections | API POST ingestion, access_events, tracking_events, idempotency storage/unique constraints, simulator | Before event POST contracts and access/tracking persistence | Prefer an explicit idempotency key scoped by source and event type, canonical validated-payload fingerprint, replaying same key/payload to original result, and HTTP 409 for conflicting reuse; scope/retention require approval | PENDING | None; ADR-0008 remains PROPOSED in PR #3 | 2026-12-16 proposal date only |
+| OD-09 | Incident Snapshot Isolation Point | OPEN / PROPOSED | A07 scans may commit while E02 snapshot is assembled; multiple reads could observe different database states | A: READ COMMITTED; B: REPEATABLE READ; C: SERIALIZABLE | A may mix statement snapshots; B provides a stable PostgreSQL MVCC snapshot; C provides stronger serialization but may need retries and adds complexity | incident creation, access-state derivation, incidents, incident_personnel, audit logs, transaction isolation | Before E02 service and incident migration | Prefer one atomic PostgreSQL REPEATABLE READ unit of work with an explicit snapshot boundary, subject to load/concurrency testing and Owner approval | PENDING | None; ADR-0009 remains PROPOSED in PR #3 | 2026-12-16 proposal date only |
+
+## Proposal references
+
+- OD-01 / ADR-0001: docs/adr/ADR-0001-tag-assignment-lifecycle.md in Draft PR #3.
+- OD-02 / ADR-0002: docs/adr/ADR-0002-tracking-timestamp-ambiguity.md in Draft PR #3.
+- OD-03 / ADR-0003: docs/adr/ADR-0003-tracking-freshness-threshold.md in Draft PR #3.
+- OD-04 / ADR-0004: docs/adr/ADR-0004-incident-lifecycle.md in Draft PR #3.
+- OD-05 / ADR-0005: docs/adr/ADR-0005-incident-location-granularity.md in Draft PR #3.
+- OD-06 / ADR-0006: docs/adr/ADR-0006-event-timestamp-policy.md in Draft PR #3.
+- OD-07 / ADR-0007: docs/adr/ADR-0007-audit-actor-and-retention.md in Draft PR #3.
+- OD-08 / ADR-0008: docs/adr/ADR-0008-event-idempotency-and-replay-protection.md in Draft PR #3.
+- OD-09 / ADR-0009: docs/adr/ADR-0009-incident-snapshot-isolation.md in Draft PR #3.
+- Cross-cutting contract proposal and explicit pending approvals: docs/PHASE_01_OWNER_DECISION_REVIEW.md in Draft PR #3.
+
+## Approval protocol and enforcement
+
+For each decision, the Project Owner must explicitly ACCEPT, REJECT, or REVISE the exact ADR and proposal. The approved ADR must include approval evidence/reference and date. A green CI run, an agent recommendation, silence, a merge by an implementation agent, or a decision recorded only as PROPOSED is not approval.
+
+Until the approval is recorded:
+
+1. Keep this decision OPEN / PROPOSED.
+2. Do not create or finalize business schema constraints that depend on it.
+3. Do not create the first business migration.
+4. Do not implement dependent API/business behavior.
+5. Keep Phase 03 BLOCKED where the decision is a prerequisite.
+
+The PR #3 proposal branch remains separate from the PR #9 independent QA stream. This register records it as a source of proposals only; GPT-02 has not changed PR #3 or treated its contents as accepted.
