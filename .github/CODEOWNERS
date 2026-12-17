@@ -1,0 +1,7 @@
+# Project Owner review for security policy and scanner behavior.
+/.github/workflows/security.yml @its-reinold
+/.github/security-exceptions.json @its-reinold
+/.github/CODEOWNERS @its-reinold
+/.gitleaks.toml @its-reinold
+/requirements-security.txt @its-reinold
+/scripts/security/ @its-reinold
