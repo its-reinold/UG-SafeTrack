@@ -11,8 +11,6 @@ from fastapi import FastAPI
 
 from app.core.request_context import get_request_id
 from tests.qa.client import async_request, request
-
-
 REQUEST_ID_PATTERN = re.compile(r"^[A-Za-z0-9._-]{1,128}$")
 
 

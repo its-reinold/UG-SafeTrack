@@ -6,8 +6,6 @@ import pytest
 from sqlalchemy import text
 
 from app.db.session import engine
-
-
 pytestmark = pytest.mark.postgres
 
 
