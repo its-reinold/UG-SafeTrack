@@ -1,14 +1,18 @@
 """pip-audit runtime + development dependency audit with fail-closed parsing."""
+
 from __future__ import annotations
+
 import importlib.metadata
 import json
 import subprocess
 import sys
 from pathlib import Path
 from typing import Any
+
 from common import PolicyError, approved_exception, load_exceptions
 
 VERSION = "2.10.1"
+
 
 def normalize(payload: Any) -> list[dict[str, Any]]:
     if isinstance(payload, dict) and isinstance(payload.get("dependencies"), list):
@@ -24,12 +28,15 @@ def normalize(payload: Any) -> list[dict[str, Any]]:
         for vuln in package.get("vulns", []):
             if not isinstance(vuln, dict) or not vuln.get("id"):
                 raise PolicyError("pip-audit returned a finding without an advisory ID.")
-            output.append({
-                "advisory_id": vuln["id"],
-                "package": str(package.get("name", "")),
-                "version": str(package.get("version", "")),
-            })
+            output.append(
+                {
+                    "advisory_id": vuln["id"],
+                    "package": str(package.get("name", "")),
+                    "version": str(package.get("version", "")),
+                }
+            )
     return output
+
 
 def main() -> int:
     root = Path(__file__).resolve().parents[2]
@@ -41,13 +48,16 @@ def main() -> int:
         if not requirements.is_file():
             raise PolicyError("requirements-dev.txt is missing.")
         args = [
-            sys.executable, "-m", "pip_audit", "-r", str(requirements),
-            "--format=json", "--progress-spinner=off"
+            sys.executable,
+            "-m",
+            "pip_audit",
+            "-r",
+            str(requirements),
+            "--format=json",
+            "--progress-spinner=off",
         ]
         try:
-            result = subprocess.run(
-                args, cwd=root, text=True, capture_output=True, timeout=900
-            )
+            result = subprocess.run(args, cwd=root, text=True, capture_output=True, timeout=900)
         except subprocess.TimeoutExpired:
             raise PolicyError("pip-audit timed out; audit is incomplete.") from None
         try:
@@ -81,14 +91,19 @@ def main() -> int:
             return 1
         print(
             f"PASS: {len(findings)} advisory finding(s) excepted."
-            if findings else
-            f"PASS: pip-audit {VERSION}; requirements-dev.txt graph has no known advisories."
+            if findings
+            else f"PASS: pip-audit {VERSION}; requirements-dev.txt graph has no known advisories."
         )
         return 0
-    except (PolicyError, OSError, importlib.metadata.PackageNotFoundError,
-            subprocess.SubprocessError) as exc:
+    except (
+        PolicyError,
+        OSError,
+        importlib.metadata.PackageNotFoundError,
+        subprocess.SubprocessError,
+    ) as exc:
         print(f"BLOCKED: {exc}", file=sys.stderr)
         return 2
+
 
 if __name__ == "__main__":
     raise SystemExit(main())

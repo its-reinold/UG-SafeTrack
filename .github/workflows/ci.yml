@@ -45,23 +45,6 @@ jobs:
       - name: Install development dependencies
         run: python -m pip install -r requirements-dev.txt
 
-      - name: Materialize Ruff formatting and autofix diff for review
-        shell: bash
-        run: |
-          set +e
-          python -m ruff format scripts/security
-          format_status=$?
-          python -m ruff check --fix scripts/security
-          lint_status=$?
-          for file in scripts/security/*.py; do
-            echo "SOURCE_BEGIN:$file"
-            cat "$file"
-            echo "SOURCE_END:$file"
-          done
-          echo "Ruff format command exit: $format_status"
-          echo "Ruff check --fix exit: $lint_status"
-          exit 1
-
       - name: Check formatting
         run: python -m ruff format --check backend tests scripts
 

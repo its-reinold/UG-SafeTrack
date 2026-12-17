@@ -1,5 +1,7 @@
 """Disposable scanner acceptance fixtures; generated data is never committed."""
+
 from __future__ import annotations
+
 import argparse
 import json
 import os
@@ -7,26 +9,35 @@ import shutil
 import subprocess
 import sys
 import tempfile
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Any
+
 from common import PolicyError, matches, validate_exception
 
 ROOT = Path(__file__).resolve().parents[2]
 CONFIG = ROOT / ".gitleaks.toml"
 WRAPPER = ROOT / "scripts/security/run_gitleaks.py"
 
+
 def require(ok: bool, message: str) -> None:
     if not ok:
         raise RuntimeError(message)
 
-def run(args: list[str], cwd: Path, timeout: int = 180, env: dict[str, str] | None = None) -> subprocess.CompletedProcess[str]:
-    return subprocess.run(args, cwd=cwd, env=env, text=True, capture_output=True, timeout=timeout, check=False)
+
+def run(
+    args: list[str], cwd: Path, timeout: int = 180, env: dict[str, str] | None = None
+) -> subprocess.CompletedProcess[str]:
+    return subprocess.run(
+        args, cwd=cwd, env=env, text=True, capture_output=True, timeout=timeout, check=False
+    )
+
 
 def git(cwd: Path, *args: str) -> str:
     result = run(["git", *args], cwd)
     require(result.returncode == 0, "Temporary Git fixture command failed.")
     return result.stdout.strip()
+
 
 def init_repo(cwd: Path) -> str:
     git(cwd, "init", "-q")
@@ -37,13 +48,17 @@ def init_repo(cwd: Path) -> str:
     git(cwd, "commit", "-qm", "fixture: clean baseline")
     return git(cwd, "rev-parse", "HEAD")
 
-def wrapper(repository: Path, event_name: str, event: dict[str, Any]) -> subprocess.CompletedProcess[str]:
+
+def wrapper(
+    repository: Path, event_name: str, event: dict[str, Any]
+) -> subprocess.CompletedProcess[str]:
     event_file = repository / "event.json"
     event_file.write_text(json.dumps(event), encoding="utf-8")
     env = os.environ.copy()
     env["GITHUB_EVENT_NAME"] = event_name
     env["GITHUB_EVENT_PATH"] = str(event_file)
     return run([sys.executable, str(WRAPPER)], repository, timeout=120, env=env)
+
 
 def test_gitleaks() -> None:
     require(shutil.which("gitleaks") is not None, "Gitleaks is not installed.")
@@ -52,7 +67,9 @@ def test_gitleaks() -> None:
         repo = Path(temp)
         init_repo(repo)
         clean = wrapper(repo, "workflow_dispatch", {})
-        require(clean.returncode == 0 and "PASS:" in clean.stdout, "Clean Git fixture did not pass.")
+        require(
+            clean.returncode == 0 and "PASS:" in clean.stdout, "Clean Git fixture did not pass."
+        )
         missing_before = wrapper(
             repo,
             "push",
@@ -80,7 +97,13 @@ def test_gitleaks() -> None:
         event = {"pull_request": {"base": {"sha": base}, "head": {"sha": head}}}
         detected = wrapper(repo, "pull_request", event)
         output = detected.stdout + detected.stderr
-        require(detected.returncode == 1, f"PR range scan did not block a generated canary (wrapper exit={detected.returncode}; stdout={detected.stdout.strip()!r}; stderr={detected.stderr.strip()!r}).")
+        require(
+            detected.returncode == 1,
+            f"PR range scan did not block a generated canary "
+            f"(wrapper exit={detected.returncode}; "
+            f"stdout={detected.stdout.strip()!r}; "
+            f"stderr={detected.stderr.strip()!r}).",
+        )
         require(canary not in output, "Generated canary leaked into scanner console output.")
         require("SECRET FINDING" in detected.stdout, "Redacted finding metadata was not shown.")
 
@@ -100,9 +123,11 @@ def test_gitleaks() -> None:
         }
         blocked = wrapper(repo, "pull_request", invalid)
         require(blocked.returncode == 2, "Missing non-zero PR base did not fail closed.")
-        require("unavailable" in blocked.stderr.lower(), "Missing PR range was not safely explained.")
+        require(
+            "unavailable" in blocked.stderr.lower(), "Missing PR range was not safely explained."
+        )
 
-    now = datetime.now(timezone.utc)
+    now = datetime.now(UTC)
     approved = {
         "scanner": "gitleaks",
         "fingerprint": "fixture-fingerprint:exact",
@@ -113,10 +138,14 @@ def test_gitleaks() -> None:
         "expires_at": (now + timedelta(days=7)).isoformat(),
     }
     validate_exception(approved, now)
-    require(matches("gitleaks", {"fingerprint": "fixture-fingerprint:exact"}, approved),
-            "Exact fingerprint exception failed to match.")
-    require(not matches("gitleaks", {"fingerprint": "fixture-fingerprint:adjacent"}, approved),
-            "Exception incorrectly matched an adjacent fingerprint.")
+    require(
+        matches("gitleaks", {"fingerprint": "fixture-fingerprint:exact"}, approved),
+        "Exact fingerprint exception failed to match.",
+    )
+    require(
+        not matches("gitleaks", {"fingerprint": "fixture-fingerprint:adjacent"}, approved),
+        "Exception incorrectly matched an adjacent fingerprint.",
+    )
     expired = dict(approved)
     expired["expires_at"] = (now - timedelta(seconds=1)).isoformat()
     try:
@@ -125,7 +154,12 @@ def test_gitleaks() -> None:
         pass
     else:
         raise RuntimeError("Expired Owner exception was accepted.")
-    print("PASS: clean scan, PR-range detection, redaction, removed-secret history scan, incomplete-range rejection, and exact exception policy.")
+    print(
+        "PASS: clean scan, PR-range detection, redaction, "
+        "removed-secret history scan, incomplete-range rejection, "
+        "and exact exception policy."
+    )
+
 
 def parse_audit(output: str) -> tuple[bool, int]:
     try:
@@ -142,30 +176,52 @@ def parse_audit(output: str) -> tuple[bool, int]:
     )
     return True, total
 
+
 def test_pip_audit() -> None:
     with tempfile.TemporaryDirectory(prefix="ugst-pip-audit-") as temp:
         directory = Path(temp)
         clean_req = directory / "clean.txt"
         clean_req.write_text("# Empty dependency graph: clean control.\n", encoding="utf-8")
         clean = run(
-            [sys.executable, "-m", "pip_audit", "-r", str(clean_req), "--format=json", "--progress-spinner=off"],
-            directory, timeout=300
+            [
+                sys.executable,
+                "-m",
+                "pip_audit",
+                "-r",
+                str(clean_req),
+                "--format=json",
+                "--progress-spinner=off",
+            ],
+            directory,
+            timeout=300,
         )
         valid, count = parse_audit(clean.stdout)
-        require(clean.returncode == 0 and valid and count == 0, "Clean pip-audit control did not pass.")
+        require(
+            clean.returncode == 0 and valid and count == 0, "Clean pip-audit control did not pass."
+        )
 
         vulnerable_req = directory / "vulnerable.txt"
         vulnerable_req.write_text("urllib3==1.26.4\n", encoding="utf-8")
         vulnerable = run(
-            [sys.executable, "-m", "pip_audit", "-r", str(vulnerable_req), "--format=json", "--progress-spinner=off"],
-            directory, timeout=300
+            [
+                sys.executable,
+                "-m",
+                "pip_audit",
+                "-r",
+                str(vulnerable_req),
+                "--format=json",
+                "--progress-spinner=off",
+            ],
+            directory,
+            timeout=300,
         )
         valid_vulnerable, vulnerabilities = parse_audit(vulnerable.stdout)
         require(
             vulnerable.returncode == 1 and valid_vulnerable and vulnerabilities > 0,
-            "urllib3==1.26.4 did not produce a blocking pip-audit advisory."
+            "urllib3==1.26.4 did not produce a blocking pip-audit advisory.",
         )
     print("PASS: clean pip-audit control and vulnerable urllib3 fixture behaved as expected.")
+
 
 def test_bandit() -> None:
     with tempfile.TemporaryDirectory(prefix="ugst-bandit-") as temp:
@@ -177,21 +233,34 @@ def test_bandit() -> None:
             "import subprocess\n"
             "subprocess.Popen(['echo', 'synthetic'], shell=True)\n"
             "eval('1 + 1')\n",
-            encoding="utf-8"
+            encoding="utf-8",
         )
         bad_report = directory / "bad.json"
         bad = run(
-            [sys.executable, "-m", "bandit", "-r", str(unsafe_directory),
-             "--severity-level", "medium", "--confidence-level", "medium",
-             "-f", "json", "-o", str(bad_report)],
-            directory
+            [
+                sys.executable,
+                "-m",
+                "bandit",
+                "-r",
+                str(unsafe_directory),
+                "--severity-level",
+                "medium",
+                "--confidence-level",
+                "medium",
+                "-f",
+                "json",
+                "-o",
+                str(bad_report),
+            ],
+            directory,
         )
         require(bad_report.is_file(), "Bandit did not create the unsafe fixture report.")
         findings = json.loads(bad_report.read_text(encoding="utf-8")).get("results", [])
         found_rules = sorted({item.get("test_id") for item in findings})
         require(
             bad.returncode == 1 and "B307" in found_rules and "B602" in found_rules,
-            f"Bandit did not detect expected B307/B602 fixtures (exit={bad.returncode}; rules={found_rules})."
+            f"Bandit did not detect expected B307/B602 fixtures "
+            f"(exit={bad.returncode}; rules={found_rules}).",
         )
 
         clean_directory = directory / "clean"
@@ -200,15 +269,28 @@ def test_bandit() -> None:
         clean.write_text("value = 1\nprint(value)\n", encoding="utf-8")
         clean_report = directory / "clean.json"
         good = run(
-            [sys.executable, "-m", "bandit", "-r", str(clean_directory),
-             "--severity-level", "medium", "--confidence-level", "medium",
-             "-f", "json", "-o", str(clean_report)],
-            directory
+            [
+                sys.executable,
+                "-m",
+                "bandit",
+                "-r",
+                str(clean_directory),
+                "--severity-level",
+                "medium",
+                "--confidence-level",
+                "medium",
+                "-f",
+                "json",
+                "-o",
+                str(clean_report),
+            ],
+            directory,
         )
         require(clean_report.is_file(), "Bandit did not create the clean fixture report.")
         clean_findings = json.loads(clean_report.read_text(encoding="utf-8")).get("results", [])
         require(good.returncode == 0 and not clean_findings, "Clean Bandit fixture did not pass.")
     print("PASS: Bandit flagged synthetic B602 and accepted a clean Python fixture.")
+
 
 def test_gitignore() -> None:
     ignore = ROOT / ".gitignore"
@@ -219,29 +301,47 @@ def test_gitignore() -> None:
         git(directory, "init", "-q")
         for filename in (".env", ".env.local", ".env.production"):
             (directory / filename).write_text("DUMMY=disposable\n", encoding="utf-8")
-            require(run(["git", "check-ignore", "-q", filename], directory).returncode == 0,
-                    f"{filename} is not ignored.")
+            require(
+                run(["git", "check-ignore", "-q", filename], directory).returncode == 0,
+                f"{filename} is not ignored.",
+            )
         (directory / ".env.example").write_text("DUMMY=sample\n", encoding="utf-8")
-        require(run(["git", "check-ignore", "-q", ".env.example"], directory).returncode == 1,
-                ".env.example is incorrectly ignored.")
+        require(
+            run(["git", "check-ignore", "-q", ".env.example"], directory).returncode == 1,
+            ".env.example is incorrectly ignored.",
+        )
         git(directory, "add", "-A")
         tracked = set(git(directory, "ls-files").splitlines())
         require(".env.example" in tracked, "Sample configuration is not stageable.")
-        require(not tracked.intersection({".env", ".env.local", ".env.production"}),
-                "Ordinary Git staging included a local environment file.")
+        require(
+            not tracked.intersection({".env", ".env.local", ".env.production"}),
+            "Ordinary Git staging included a local environment file.",
+        )
     print("PASS: ordinary Git staging ignores .env and .env.* but preserves .env.example.")
+
 
 def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("suite", choices=("gitleaks", "pip-audit", "bandit", "gitignore"))
     suite = parser.parse_args().suite
     try:
-        {"gitleaks": test_gitleaks, "pip-audit": test_pip_audit,
-         "bandit": test_bandit, "gitignore": test_gitignore}[suite]()
+        {
+            "gitleaks": test_gitleaks,
+            "pip-audit": test_pip_audit,
+            "bandit": test_bandit,
+            "gitignore": test_gitignore,
+        }[suite]()
         return 0
-    except (RuntimeError, PolicyError, OSError, subprocess.SubprocessError, json.JSONDecodeError) as exc:
+    except (
+        RuntimeError,
+        PolicyError,
+        OSError,
+        subprocess.SubprocessError,
+        json.JSONDecodeError,
+    ) as exc:
         print(f"FAIL: {exc}", file=sys.stderr)
         return 1
+
 
 if __name__ == "__main__":
     raise SystemExit(main())

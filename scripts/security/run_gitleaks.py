@@ -1,5 +1,7 @@
 """Scan only verified Git ranges; suppress raw scanner output."""
+
 from __future__ import annotations
+
 import json
 import os
 import re
@@ -9,15 +11,18 @@ import sys
 import tempfile
 from pathlib import Path
 from typing import Any
+
 from common import PolicyError, approved_exception, load_exceptions
 
 VERSION = "8.30.1"
 SHA = re.compile(r"^[0-9a-f]{40}$")
 ZERO = "0" * 40
 
+
 def fail(message: str, code: int = 2) -> int:
     print(f"BLOCKED: {message}", file=sys.stderr)
     return code
+
 
 def git(args: list[str], cwd: Path) -> str:
     p = subprocess.run(["git", *args], cwd=cwd, text=True, capture_output=True, timeout=30)
@@ -25,29 +30,44 @@ def git(args: list[str], cwd: Path) -> str:
         raise PolicyError("Git history validation failed.")
     return p.stdout.strip()
 
+
 def require_commit(value: str, label: str, cwd: Path) -> None:
     if not SHA.fullmatch(value):
         raise PolicyError(f"Required {label} SHA is missing or malformed.")
     p = subprocess.run(
         ["git", "cat-file", "-e", f"{value}^{{commit}}"],
-        cwd=cwd, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=30
+        cwd=cwd,
+        stdout=subprocess.DEVNULL,
+        stderr=subprocess.DEVNULL,
+        timeout=30,
     )
     if p.returncode:
-        raise PolicyError(f"Required {label} commit object is unavailable; scan cannot be complete.")
+        raise PolicyError(
+            f"Required {label} commit object is unavailable; scan cannot be complete."
+        )
+
 
 def reject_inline_suppressions(cwd: Path) -> None:
     marker = "gitleaks" + ":" + "allow"
     suffixes = {".py", ".toml", ".yaml", ".yml", ".json", ".sh"}
     ignored = {".git", ".venv", "venv", "__pycache__", ".pytest_cache"}
     for path in cwd.rglob("*"):
-        if not path.is_file() or path.suffix.lower() not in suffixes or any(x in ignored for x in path.parts):
+        if (
+            not path.is_file()
+            or path.suffix.lower() not in suffixes
+            or any(x in ignored for x in path.parts)
+        ):
             continue
         try:
             lines = path.read_text(encoding="utf-8").splitlines()
         except (OSError, UnicodeDecodeError):
             continue
         if any(marker in line.lower() for line in lines):
-            raise PolicyError("Inline Gitleaks allow-comments are prohibited; use an exact Owner-approved fingerprint.")
+            raise PolicyError(
+                "Inline Gitleaks allow-comments are prohibited; "
+                "use an exact Owner-approved fingerprint."
+            )
+
 
 def scan_range(event_name: str, event_path: Path, cwd: Path) -> str:
     try:
@@ -71,7 +91,10 @@ def scan_range(event_name: str, event_path: Path, cwd: Path) -> str:
         if before == ZERO:
             return "--all"
         if not isinstance(before, str) or not SHA.fullmatch(before):
-            print("NOTICE: push-before SHA is missing or malformed; falling back to a full-history scan.")
+            print(
+                "NOTICE: push-before SHA is missing or malformed; "
+                "falling back to a full-history scan."
+            )
             return "--all"
         previous = subprocess.run(
             ["git", "cat-file", "-e", f"{before}^{{commit}}"],
@@ -89,6 +112,7 @@ def scan_range(event_name: str, event_path: Path, cwd: Path) -> str:
         require_commit(git(["rev-parse", "HEAD"], cwd), "checked-out HEAD", cwd)
         return "--all"
     raise PolicyError(f"Unsupported event: {event_name!r}.")
+
 
 def main() -> int:
     root, cwd = Path(__file__).resolve().parents[2], Path.cwd()
@@ -113,9 +137,21 @@ def main() -> int:
         with tempfile.TemporaryDirectory(prefix="ugst-gitleaks-") as temp:
             report = Path(temp) / "report.json"
             args = [
-                binary, "git", "--redact", "--ignore-gitleaks-allow", "--config", str(config),
-                "--report-format", "json", "--report-path", str(report),
-                "--exit-code", "1", "--log-opts", log_opts, "."
+                binary,
+                "git",
+                "--redact",
+                "--ignore-gitleaks-allow",
+                "--config",
+                str(config),
+                "--report-format",
+                "json",
+                "--report-path",
+                str(report),
+                "--exit-code",
+                "1",
+                "--log-opts",
+                log_opts,
+                ".",
             ]
             try:
                 result = subprocess.run(args, cwd=cwd, text=True, capture_output=True, timeout=600)
@@ -129,11 +165,16 @@ def main() -> int:
                 return fail("Gitleaks report is malformed.")
             if not isinstance(payload, list) or any(not isinstance(x, dict) for x in payload):
                 return fail("Gitleaks report schema is invalid.")
-            findings = [{
-                "rule_id": item.get("RuleID"), "path": item.get("File"),
-                "line": item.get("StartLine"), "commit": item.get("Commit"),
-                "fingerprint": item.get("Fingerprint")
-            } for item in payload]
+            findings = [
+                {
+                    "rule_id": item.get("RuleID"),
+                    "path": item.get("File"),
+                    "line": item.get("StartLine"),
+                    "commit": item.get("Commit"),
+                    "fingerprint": item.get("Fingerprint"),
+                }
+                for item in payload
+            ]
         if result.returncode == 0 and findings:
             return fail("Gitleaks returned success with findings.")
         if result.returncode not in {0, 1}:
@@ -156,11 +197,15 @@ def main() -> int:
                 )
         if unapproved:
             return 1
-        print(f"PASS: {len(findings)} finding(s) approved." if findings else
-              f"PASS: Gitleaks {VERSION}; selected range scanned without findings.")
+        print(
+            f"PASS: {len(findings)} finding(s) approved."
+            if findings
+            else f"PASS: Gitleaks {VERSION}; selected range scanned without findings."
+        )
         return 0
     except (PolicyError, OSError, subprocess.SubprocessError) as exc:
         return fail(str(exc))
+
 
 if __name__ == "__main__":
     raise SystemExit(main())

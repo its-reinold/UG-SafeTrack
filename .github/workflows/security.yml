@@ -55,6 +55,9 @@ jobs:
           echo "$RUNNER_TEMP" >> "$GITHUB_PATH"
           "$RUNNER_TEMP/gitleaks" version
 
+      - name: Compile security fixture validator
+        run: python -m py_compile scripts/security/validate_fixtures.py
+
       - name: Validate isolated Gitleaks detection and failure fixtures
         run: python scripts/security/validate_fixtures.py gitleaks
 
@@ -81,6 +84,9 @@ jobs:
       - name: Install exact security scanner versions
         run: python -m pip install --disable-pip-version-check -r requirements-security.txt
 
+      - name: Compile security fixture validator
+        run: python -m py_compile scripts/security/validate_fixtures.py
+
       - name: Validate clean and vulnerable pip-audit fixtures
         run: python scripts/security/validate_fixtures.py pip-audit
 
@@ -106,6 +112,9 @@ jobs:
 
       - name: Install exact security scanner versions
         run: python -m pip install --disable-pip-version-check -r requirements-security.txt
+
+      - name: Compile security fixture validator
+        run: python -m py_compile scripts/security/validate_fixtures.py
 
       - name: Validate clean and insecure Bandit fixtures and .gitignore
         run: |

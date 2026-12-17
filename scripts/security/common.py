@@ -1,8 +1,10 @@
 """Shared exact-scope exception policy for security scanners."""
+
 from __future__ import annotations
+
 import json
 import re
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Any
 
@@ -18,8 +20,10 @@ PR_REFERENCE = re.compile(
     r"(?:#pullrequestreview-[1-9][0-9]*)?$"
 )
 
+
 class PolicyError(RuntimeError):
     pass
+
 
 def timestamp(value: Any, field: str) -> datetime:
     if not isinstance(value, str) or not value.strip():
@@ -30,7 +34,8 @@ def timestamp(value: Any, field: str) -> datetime:
         raise PolicyError(f"Exception {field} is not a valid timestamp.") from exc
     if result.tzinfo is None or result.utcoffset() is None:
         raise PolicyError(f"Exception {field} must include a UTC offset.")
-    return result.astimezone(timezone.utc)
+    return result.astimezone(UTC)
+
 
 def validate_exception(record: dict[str, Any], now: datetime | None = None) -> None:
     scanner = record.get("scanner")
@@ -40,8 +45,11 @@ def validate_exception(record: dict[str, Any], now: datetime | None = None) -> N
         raise PolicyError(f"Exception for {scanner} has missing or unexpected fields.")
     for key in FIELDS[scanner]:
         value = record.get(key)
-        if value is None or value == "" or value == "*" or (
-            isinstance(value, str) and ("*" in value or "?" in value)
+        if (
+            value is None
+            or value == ""
+            or value == "*"
+            or (isinstance(value, str) and ("*" in value or "?" in value))
         ):
             raise PolicyError(f"Exception identity {key} must be exact and non-empty.")
     if not isinstance(record.get("reason"), str) or len(record["reason"].strip()) < 20:
@@ -53,14 +61,15 @@ def validate_exception(record: dict[str, Any], now: datetime | None = None) -> N
         raise PolicyError("Exception must reference a specific Owner-reviewed PR.")
     approved = timestamp(record.get("approved_at"), "approved_at")
     expires = timestamp(record.get("expires_at"), "expires_at")
-    current = now or datetime.now(timezone.utc)
+    current = now or datetime.now(UTC)
     if current.tzinfo is None or current.utcoffset() is None:
         raise PolicyError("Exception validation clock must be timezone-aware.")
-    current = current.astimezone(timezone.utc)
+    current = current.astimezone(UTC)
     if approved > current or expires <= current or expires <= approved:
         raise PolicyError("Exception approval/expiry timestamps are invalid or expired.")
     if expires - approved > timedelta(days=30):
         raise PolicyError("Scanner exceptions may not exceed 30 days.")
+
 
 def load_exceptions(root: Path) -> list[dict[str, Any]]:
     path = root / ".github" / "security-exceptions.json"
@@ -74,7 +83,7 @@ def load_exceptions(root: Path) -> list[dict[str, Any]]:
         raise PolicyError("Unsupported security exception registry schema.")
     seen: set[tuple[Any, ...]] = set()
     records: list[dict[str, Any]] = []
-    now = datetime.now(timezone.utc)
+    now = datetime.now(UTC)
     for item in data["exceptions"]:
         if not isinstance(item, dict):
             raise PolicyError("Exception registry items must be JSON objects.")
@@ -85,6 +94,7 @@ def load_exceptions(root: Path) -> list[dict[str, Any]]:
         seen.add(identity)
         records.append(item)
     return records
+
 
 def matches(scanner: str, finding: dict[str, Any], exception: dict[str, Any]) -> bool:
     if exception.get("scanner") != scanner:
@@ -107,5 +117,8 @@ def matches(scanner: str, finding: dict[str, Any], exception: dict[str, Any]) ->
         )
     return False
 
-def approved_exception(scanner: str, finding: dict[str, Any], exceptions: list[dict[str, Any]]) -> dict[str, Any] | None:
+
+def approved_exception(
+    scanner: str, finding: dict[str, Any], exceptions: list[dict[str, Any]]
+) -> dict[str, Any] | None:
     return next((item for item in exceptions if matches(scanner, finding, item)), None)
