@@ -11,7 +11,7 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
-from app.core.request_context import get_request_id
+from app.core.request_context import get_request_id, is_valid_request_id
 
 logger = logging.getLogger(__name__)
 _STATUS_MESSAGES = {
@@ -26,6 +26,19 @@ _STATUS_MESSAGES = {
 }
 
 
+def _get_request_id(request: Request) -> str | None:
+    """Read the canonical ID from request state, then fall back to context."""
+    state_request_id = getattr(request.state, "request_id", None)
+    if isinstance(state_request_id, str) and is_valid_request_id(state_request_id):
+        return state_request_id
+
+    context_request_id = get_request_id()
+    if isinstance(context_request_id, str) and is_valid_request_id(context_request_id):
+        return context_request_id
+
+    return None
+
+
 def _error_response(
     request: Request,
     *,
@@ -35,17 +48,25 @@ def _error_response(
     details: Any = None,
     headers: Mapping[str, str] | None = None,
 ) -> JSONResponse:
+    request_id = _get_request_id(request)
     error: dict[str, Any] = {
         "code": code,
         "message": message,
-        "request_id": getattr(request.state, "request_id", None) or get_request_id(),
+        "request_id": request_id,
     }
     if details is not None:
         error["details"] = details
+
+    response_headers = {
+        key: value for key, value in (headers or {}).items() if key.lower() != "x-request-id"
+    }
+    if request_id is not None:
+        response_headers["X-Request-ID"] = request_id
+
     return JSONResponse(
         status_code=status_code,
         content={"error": error},
-        headers=dict(headers or {}),
+        headers=response_headers,
     )
 
 
@@ -97,13 +118,18 @@ async def validation_exception_handler(
 
 async def unhandled_exception_handler(request: Request, exc: Exception) -> JSONResponse:
     """Log only safe exception metadata and return a generic server error."""
+    request_id = _get_request_id(request)
+    extra: dict[str, Any] = {
+        "event_name": "unhandled_application_exception",
+        "exception_type": type(exc).__name__,
+        "http_path": request.url.path,
+    }
+    if request_id is not None:
+        extra["request_id"] = request_id
+
     logger.error(
         "unhandled_application_exception",
-        extra={
-            "event_name": "unhandled_application_exception",
-            "exception_type": type(exc).__name__,
-            "http_path": request.url.path,
-        },
+        extra=extra,
     )
     return _error_response(
         request,
