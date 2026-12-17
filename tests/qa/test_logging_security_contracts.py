@@ -89,7 +89,10 @@ def test_supported_sensitive_message_patterns_are_redacted(
     ("message", "expected"),
     [
         (
-            "Connecting to (postgresql+psycopg://qa:synthetic-password@localhost:5432/qa), then retrying.",
+            (
+                "Connecting to "
+                "(postgresql+psycopg://qa:synthetic-password@localhost:5432/qa), then retrying."
+            ),
             "Connecting to ([REDACTED]), then retrying.",
         ),
         (
