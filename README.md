@@ -19,7 +19,7 @@ The canonical branch currently contains:
 - **Database infrastructure:** SQLAlchemy session lifecycle and PostgreSQL connectivity foundation, with Alembic scaffolding. No business tables or business migrations are created.
 - **Health probes:** `GET /health` checks process liveness without depending on PostgreSQL; `GET /ready` executes a read-only database query and reports HTTP 503 when the database is unavailable.
 - **Request context and errors:** request correlation middleware and a consistent error-response envelope are included in the platform foundation.
-- **Logging:** JSON structured logging and baseline redaction for common credential fields and message patterns are implemented. This is not a security certification; additional edge-case hardening and independent verification remain outstanding in the separate Draft PR #7 process.
+- **Logging and request correlation:** structured JSON logging, recursive redaction of sensitive fields and nested values, redaction of credential text/authorization values/database URLs/DSNs, validated request IDs, and safe HTTP error responses are implemented in the Stage 0 integration branch. Additional regression coverage is included in Draft PR #19; independent GPT-02 verification and Project Owner acceptance remain pending. This is not a security certification.
 - **Container baseline:** the backend Docker image runs as the non-root `app` user. Docker Compose publishes the backend and PostgreSQL ports on host loopback (`127.0.0.1`).
 - **Automated checks:** the GitHub Actions workflow runs Ruff formatting/lint checks, mypy, PostgreSQL-backed pytest tests, and a Docker Compose build/startup/health smoke test.
 
