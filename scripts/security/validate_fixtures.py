@@ -115,6 +115,25 @@ def test_gitleaks() -> None:
         require(history.returncode == 1, "Full-history scan missed the removed canary.")
         require(canary not in history_output, "Historical scan output exposed the canary.")
 
+        integration_push = wrapper(
+            repo,
+            "push",
+            {
+                "ref": "refs/heads/integration/stage0-wave2",
+                "before": head,
+                "after": git(repo, "rev-parse", "HEAD"),
+            },
+        )
+        integration_output = integration_push.stdout + integration_push.stderr
+        require(
+            integration_push.returncode == 1 and "SECRET FINDING" in integration_push.stdout,
+            "Integration-branch push did not scan full history for the removed canary.",
+        )
+        require(
+            canary not in integration_output,
+            "Integration-branch history scan exposed the generated canary.",
+        )
+
         invalid = {
             "pull_request": {
                 "base": {"sha": "f" * 40},
@@ -156,7 +175,7 @@ def test_gitleaks() -> None:
         raise RuntimeError("Expired Owner exception was accepted.")
     print(
         "PASS: clean scan, PR-range detection, redaction, "
-        "removed-secret history scan, incomplete-range rejection, "
+        "removed-secret and integration-push history scans, incomplete-range rejection, "
         "and exact exception policy."
     )
 

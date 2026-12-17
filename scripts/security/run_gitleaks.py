@@ -88,6 +88,10 @@ def scan_range(event_name: str, event_path: Path, cwd: Path) -> str:
         require_commit(after, "push after", cwd)
         if git(["rev-parse", "HEAD"], cwd) != after:
             raise PolicyError("Checked-out push commit differs from event after SHA.")
+        ref = event.get("ref")
+        if isinstance(ref, str) and ref.startswith("refs/heads/integration/"):
+            print("NOTICE: integration branch push requires a full-history secret scan.")
+            return "--all"
         if before == ZERO:
             return "--all"
         if not isinstance(before, str) or not SHA.fullmatch(before):
