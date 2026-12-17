@@ -59,9 +59,7 @@ def main() -> int:
         engine = create_engine(raw_database_url, pool_pre_ping=True)
         try:
             with engine.connect() as connection:
-                server_version = str(
-                    connection.execute(text("SHOW server_version")).scalar_one()
-                )
+                server_version = str(connection.execute(text("SHOW server_version")).scalar_one())
                 server_version_num = int(
                     connection.execute(text("SHOW server_version_num")).scalar_one()
                 )

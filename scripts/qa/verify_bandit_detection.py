@@ -47,7 +47,9 @@ def main() -> int:
         return 2
 
     findings = report.get("results", [])
-    detected = any(isinstance(finding, dict) and finding.get("test_id") == "B602" for finding in findings)
+    detected = any(
+        isinstance(finding, dict) and finding.get("test_id") == "B602" for finding in findings
+    )
     if not detected:
         print(
             "ERROR: Bandit did not detect the expected synthetic B602 finding.",
