@@ -51,7 +51,7 @@ The tests also assert that host/database fragments and all synthetic secret mark
 
 ## 4. Executed test evidence
 
-The candidate logging and request-context files were tested in an isolated local harness because a full repository checkout was unavailable in this execution environment. The QA regression module used for the targeted selection was staged locally with the changes committed in this branch; the three unrelated tests were deselected rather than represented as passing.
+The candidate logging and request-context files were tested in an isolated local harness because a full repository checkout was unavailable in this execution environment. Both candidate source files were staged byte-for-byte (their Git blob hashes are recorded above). The QA regression module used for the targeted selection matched the committed branch contents. A minimal `tests.qa.client.request` stub was present only to satisfy the module import; none of the 21 selected cases calls it. The three unrelated tests were deselected rather than represented as passing. Runtime: Python 3.13.5 and pytest 9.0.2.
 
 Command:
 
