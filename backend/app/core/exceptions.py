@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import logging
+import re
 from collections.abc import Mapping
 from typing import Any, cast
 
@@ -11,9 +12,10 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
-from app.core.request_context import get_request_id, is_valid_request_id
+from app.core.request_context import get_request_id, get_safe_route_path, is_valid_request_id
 
 logger = logging.getLogger(__name__)
+_ERROR_CODE_PATTERN = re.compile(r"^[A-Z][A-Z0-9_]{0,63}$")
 _STATUS_MESSAGES = {
     400: "The request could not be processed.",
     401: "Authentication is required.",
@@ -22,6 +24,7 @@ _STATUS_MESSAGES = {
     405: "The requested method is not allowed.",
     409: "The request conflicts with the current resource state.",
     429: "Too many requests. Try again later.",
+    500: "An unexpected server error occurred.",
     503: "The service is temporarily unavailable.",
 }
 
@@ -71,27 +74,22 @@ def _error_response(
 
 
 async def http_exception_handler(request: Request, exc: Exception) -> JSONResponse:
-    """Map HTTP exceptions to a stable error contract without echoing details."""
+    """Map HTTP exceptions to generic client messages without echoing internal detail."""
     exc = cast(StarletteHTTPException, exc)
-    detail = exc.detail
-    if isinstance(detail, Mapping):
-        code = detail.get("code")
-        message = detail.get("message")
-        if isinstance(code, str) and isinstance(message, str):
-            return _error_response(
-                request,
-                status_code=exc.status_code,
-                code=code,
-                message=message,
-                headers=exc.headers,
-            )
-
     status_code = exc.status_code
     message = _STATUS_MESSAGES.get(status_code, "The request could not be completed.")
+    code = f"HTTP_{status_code}"
+
+    detail = exc.detail
+    if isinstance(detail, Mapping):
+        candidate_code = detail.get("code")
+        if isinstance(candidate_code, str) and _ERROR_CODE_PATTERN.fullmatch(candidate_code):
+            code = candidate_code
+
     return _error_response(
         request,
         status_code=status_code,
-        code=f"HTTP_{status_code}",
+        code=code,
         message=message,
         headers=exc.headers,
     )
@@ -122,7 +120,7 @@ async def unhandled_exception_handler(request: Request, exc: Exception) -> JSONR
     extra: dict[str, Any] = {
         "event_name": "unhandled_application_exception",
         "exception_type": type(exc).__name__,
-        "http_path": request.url.path,
+        "http_path": get_safe_route_path(request.scope),
     }
     if request_id is not None:
         extra["request_id"] = request_id

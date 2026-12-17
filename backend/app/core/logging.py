@@ -6,13 +6,18 @@ import json
 import logging
 import re
 from collections.abc import Mapping, Sequence
-from datetime import UTC, datetime
+from datetime import UTC, date, datetime, time
+from enum import Enum
 from typing import Any
 
 _SECRET_KEYS = {
     "password",
     "passwd",
+    "passphrase",
     "secret",
+    "client_secret",
+    "private_key",
+    "signing_key",
     "token",
     "access_token",
     "refresh_token",
@@ -27,15 +32,25 @@ _SECRET_KEYS = {
     "connection_string",
 }
 _SECRET_KEYS_COMPACT = {key.replace("_", "") for key in _SECRET_KEYS}
+_SECRET_VALUE_PATTERN = r"""(?:"(?:\\.|[^"])*"|'(?:\\.|[^'])*'|[^\s,;&]+)"""
 _ASSIGNMENT_PATTERN = re.compile(
-    r"(?i)(\b(?:password|passwd|secret|token|access[_\s-]?token|"
-    r"refresh[_\s-]?token|authorization|cookie|set[_\s-]?cookie|"
-    r"x?[_\s-]?api[_\s-]?key|database[_\s-]?url|db[_\s-]?url|dsn)\b"
-    r"\s*[:=]\s*)(?:Bearer\s+)?(['\"]?)([^\s,;&'\"]+)"
+    rf"(?i)(\b(?:password|passwd|passphrase|secret|client[_\s-]?secret|"
+    r"private[_\s-]?key|signing[_\s-]?key|token|access[_\s-]?token|"
+    r"refresh[_\s-]?token|cookie|set[_\s-]?cookie|"
+    r"x?[_\s-]?api[_\s-]?key|database[_\s-]?url|db[_\s-]?url)\b"
+    rf"\s*[:=]\s*)({ _SECRET_VALUE_PATTERN })"
+).replace(" ", "" )
+_AUTHORIZATION_PATTERN = re.compile(
+    r"""(?i)(\bauthorization\b\s*[:=]\s*)(?:"[^"]*"|'[^']*'|[^\r\n,;]+)"""
+)
+_DSN_PATTERN = re.compile(
+    r"""(?i)(\b(?:dsn|connection[\s_-]*string)\b\s*[:=]\s*)(?:"[^"]*"|'[^']*'|[^\r\n]+)"""
 )
 _BEARER_PATTERN = re.compile(r"(?i)\bBearer\s+[A-Za-z0-9._~+/-]+=*")
 _DATABASE_URL_PATTERN = re.compile(
-    r"(?i)(?<![a-z0-9+.-])(?:postgres|postgresql)(?:\+[a-z0-9_.-]+)?://[^\s\"'<>]+"
+    r"(?i)(?<![a-z0-9+.-])(?:postgres(?:ql)?|mysql|mariadb|mssql|oracle|"
+    r"sqlite|mongodb(?:\+srv)?|redis|rediss|amqp|amqps)"
+    r"(?:\+[a-z0-9_.-]+)?://[^\s\"'<>]+"
 )
 
 
@@ -63,14 +78,16 @@ def _replace_database_url(match: re.Match[str]) -> str:
 
 
 def redact_text(value: str) -> str:
-    """Redact complete database URLs and credentials embedded in log messages."""
+    """Redact URLs, DSNs, authorization values, and credential assignments."""
     redacted = _DATABASE_URL_PATTERN.sub(_replace_database_url, value)
+    redacted = _DSN_PATTERN.sub(r"\1[REDACTED]", redacted)
+    redacted = _AUTHORIZATION_PATTERN.sub(r"\1[REDACTED]", redacted)
     redacted = _ASSIGNMENT_PATTERN.sub(r"\1[REDACTED]", redacted)
     return _BEARER_PATTERN.sub("Bearer [REDACTED]", redacted)
 
 
 def redact_sensitive_data(value: Any) -> Any:
-    """Recursively redact sensitive values in mappings and sequences."""
+    """Recursively redact secrets and replace unsupported values without stringifying them."""
     if isinstance(value, Mapping):
         result: dict[str, Any] = {}
         for key, item in value.items():
@@ -82,9 +99,19 @@ def redact_sensitive_data(value: Any) -> Any:
         return result
     if isinstance(value, str):
         return redact_text(value)
-    if isinstance(value, Sequence) and not isinstance(value, (str, bytes, bytearray)):
+    if isinstance(value, (bytes, bytearray, memoryview)):
+        return "[REDACTED]"
+    if isinstance(value, Enum):
+        return redact_sensitive_data(value.value)
+    if isinstance(value, datetime):
+        return value.astimezone(UTC).isoformat() if value.tzinfo else value.isoformat()
+    if isinstance(value, (date, time)):
+        return value.isoformat()
+    if isinstance(value, Sequence):
         return [redact_sensitive_data(item) for item in value]
-    return value
+    if value is None or isinstance(value, (bool, int, float)):
+        return value
+    return "[UNSERIALIZABLE]"
 
 
 class JsonFormatter(logging.Formatter):
@@ -122,7 +149,7 @@ class JsonFormatter(logging.Formatter):
 
         payload.update(redact_sensitive_data(extra_fields))
 
-        return json.dumps(payload, ensure_ascii=True, separators=(",", ":"), default=str)
+        return json.dumps(payload, ensure_ascii=True, separators=(",", ":"))
 
 
 class _JsonStreamHandler(logging.StreamHandler[Any]):

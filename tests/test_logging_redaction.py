@@ -224,3 +224,66 @@ def test_db_url_08_preserves_safe_text_without_database_url() -> None:
     payload = _format_json_payload(message)
 
     assert payload["message"] == message
+
+
+
+def test_authorization_basic_credentials_are_fully_redacted() -> None:
+    message = "request failed: Authorization: Basic synthetic-basic-auth-secret"
+    payload = _format_json_payload(message)
+
+    assert payload["message"] == "request failed: Authorization: [REDACTED]"
+    assert "synthetic-basic-auth-secret" not in json.dumps(payload)
+
+
+def test_quoted_secret_assignments_with_whitespace_are_fully_redacted() -> None:
+    message = 'authentication failed password="synthetic secret with spaces"'
+    payload = _format_json_payload(message)
+
+    assert payload["message"] == "authentication failed password=[REDACTED]"
+    assert "synthetic secret with spaces" not in json.dumps(payload)
+
+
+def test_free_text_dsn_and_connection_string_are_fully_redacted() -> None:
+    dsn = "DSN=analytics;UID=synthetic-user;PWD=synthetic-password;Server=private-db"
+    connection = "connection string='Host=private-db User=synthetic-user Password=secret value'"
+    payload = _format_json_payload(f"dsn target: {dsn}; {connection}")
+
+    assert "analytics" not in json.dumps(payload)
+    assert "synthetic-user" not in json.dumps(payload)
+    assert "synthetic-password" not in json.dumps(payload)
+    assert "private-db" not in json.dumps(payload)
+    assert "secret value" not in json.dumps(payload)
+
+
+def test_non_postgresql_database_urls_are_fully_redacted() -> None:
+    url = "mysql+pymysql://synthetic-user:synthetic-password@db.internal:3306/app"
+    payload = _format_json_payload(f"database connection failed: {url}")
+
+    assert payload["message"] == "database connection failed: [REDACTED]"
+    assert url not in json.dumps(payload)
+    assert "synthetic-password" not in json.dumps(payload)
+
+
+def test_unsupported_bytes_and_custom_objects_are_not_stringified_into_logs() -> None:
+    class _SecretObject:
+        def __str__(self) -> str:
+            return "synthetic-custom-object-secret"
+
+        def __repr__(self) -> str:
+            return "synthetic-custom-object-secret"
+
+    payload = _format_json_payload(
+        "safe message",
+        extra={
+            "binary_payload": b"synthetic-binary-secret",
+            "opaque_payload": _SecretObject(),
+            "safe_count": 3,
+        },
+    )
+
+    rendered = json.dumps(payload)
+    assert "synthetic-binary-secret" not in rendered
+    assert "synthetic-custom-object-secret" not in rendered
+    assert payload["binary_payload"] == "[REDACTED]"
+    assert payload["opaque_payload"] == "[UNSERIALIZABLE]"
+    assert payload["safe_count"] == 3

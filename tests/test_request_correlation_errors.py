@@ -73,7 +73,7 @@ def _make_app() -> FastAPI:
                 status_code=503,
                 detail={
                     "code": "DATABASE_UNAVAILABLE",
-                    "message": "Database is not ready.",
+                    "message": "Database is not ready; password=synthetic-private-db-password",
                 },
             )
         raise HTTPException(status_code=status_code, detail="synthetic-private-detail")
@@ -81,6 +81,10 @@ def _make_app() -> FastAPI:
     @qa_app.post("/validation")
     async def validate_payload(payload: _RequiredPayload) -> dict[str, str]:
         return {"name": payload.name}
+
+    @qa_app.get("/users/{user_id}/unhandled")
+    async def raise_path_exception(user_id: str) -> None:
+        raise RuntimeError("synthetic-private-exception-message")
 
     @qa_app.get("/health")
     async def health() -> dict[str, str]:
@@ -219,6 +223,8 @@ def test_handled_400_404_422_and_503_keep_the_same_correlation_contract() -> Non
             assert _request_id_headers(response) == [request_id]
 
     assert "synthetic-private-detail" not in response.text
+    assert "synthetic-private-db-password" not in response.text
+    assert response.json()["error"]["message"] == "The service is temporarily unavailable."
 
 
 def test_concurrent_unhandled_errors_keep_request_ids_isolated() -> None:
@@ -271,3 +277,59 @@ def test_request_completion_logging_remains_functional_for_normal_response() -> 
     assert len(completion_logs) == 1
     assert completion_logs[0]["request_id"] == supplied_id
     assert completion_logs[0]["http_status"] == 200
+
+
+
+def test_malformed_non_ascii_request_id_is_replaced_not_lossily_decoded() -> None:
+    captured: dict[str, str] = {}
+    messages: list[dict[str, object]] = []
+
+    async def app(scope: dict[str, object], receive: object, send: object) -> None:
+        captured["request_id"] = str(scope["state"]["request_id"])
+        await send({"type": "http.response.start", "status": 200, "headers": []})  # type: ignore[operator]
+        await send({"type": "http.response.body", "body": b""})  # type: ignore[operator]
+
+    async def receive() -> dict[str, object]:
+        return {"type": "http.request", "body": b"", "more_body": False}
+
+    async def send(message: dict[str, object]) -> None:
+        messages.append(message)
+
+    scope: dict[str, object] = {
+        "type": "http",
+        "asgi": {"version": "3.0"},
+        "http_version": "1.1",
+        "method": "GET",
+        "scheme": "http",
+        "path": "/health",
+        "raw_path": b"/health",
+        "query_string": b"",
+        "headers": [(b"x-request-id", b"valid-prefix-\xff-suffix")],
+        "server": ("testserver", 80),
+        "client": ("127.0.0.1", 12345),
+        "state": {},
+    }
+    middleware = RequestContextMiddleware(app)  # type: ignore[arg-type]
+    await middleware(scope, receive, send)  # type: ignore[arg-type]
+
+    generated_id = captured["request_id"]
+    assert generated_id != "valid-prefix--suffix"
+    assert re.fullmatch(r"[A-Za-z0-9._-]{1,128}", generated_id)
+    response_headers = messages[0]["headers"]
+    assert isinstance(response_headers, list)
+    assert (b"x-request-id", generated_id.encode("ascii")) in response_headers
+
+
+def test_raw_path_segments_are_not_written_to_request_or_exception_logs() -> None:
+    qa_app = _make_app()
+    secret_path_segment = "synthetic-reset-token-in-url"
+
+    with _capture_request_logs() as capture:
+        response = _send(qa_app, "GET", f"/users/{secret_path_segment}/unhandled")
+
+    assert response.status_code == 500
+    assert secret_path_segment not in json.dumps(capture.payloads)
+    exception_logs = _events(capture, "unhandled_application_exception")
+    completion_logs = _events(capture, "http_request_completed")
+    assert exception_logs[0]["http_path"] == "/users/{user_id}/unhandled"
+    assert completion_logs[0]["http_path"] == "/users/{user_id}/unhandled"
