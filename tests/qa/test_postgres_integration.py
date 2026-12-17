@@ -6,9 +6,9 @@ import pytest
 from sqlalchemy import text
 
 from app.db.session import engine
-pytestmark = pytest.mark.postgres
 
 
+@pytest.mark.postgres
 def test_database_engine_connects_to_postgresql_service() -> None:
     assert engine.dialect.name == "postgresql"
 
@@ -21,6 +21,7 @@ def test_database_engine_connects_to_postgresql_service() -> None:
     )
 
 
+@pytest.mark.postgres
 def test_database_transactions_rollback_real_postgresql_changes() -> None:
     with engine.connect() as connection:
         transaction = connection.begin()
@@ -51,6 +52,7 @@ def test_database_transactions_rollback_real_postgresql_changes() -> None:
     assert table_after_rollback is None
 
 
+@pytest.mark.postgres
 def test_stage0_database_does_not_contain_business_tables() -> None:
     business_tables = (
         "roles",

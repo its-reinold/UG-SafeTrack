@@ -11,9 +11,6 @@ from fastapi import FastAPI
 
 from app.core.request_context import get_request_id
 from tests.qa.client import async_request, request
-REQUEST_ID_PATTERN = re.compile(r"^[A-Za-z0-9._-]{1,128}$")
-
-
 def test_missing_client_id_generates_safe_response_id(isolated_api: FastAPI) -> None:
     response = request(isolated_api, "GET", "/qa/health")
 
@@ -155,3 +152,6 @@ def test_concurrent_requests_keep_context_and_response_ids_isolated(
     assert second.headers["x-request-id"] == request_ids[1]
     assert first.json()["request_id"] == request_ids[0]
     assert second.json()["request_id"] == request_ids[1]
+
+
+REQUEST_ID_PATTERN = re.compile(r"^[A-Za-z0-9._-]{1,128}$")
