@@ -26,6 +26,13 @@ def is_valid_request_id(value: str) -> bool:
     return bool(_REQUEST_ID_PATTERN.fullmatch(value))
 
 
+def get_safe_route_path(scope: Scope) -> str:
+    """Return the matched route template, never the raw client path."""
+    route = scope.get("route")
+    route_path = getattr(route, "path", None)
+    return route_path if isinstance(route_path, str) else "[unmatched]"
+
+
 class RequestContextMiddleware:
     """Attach a safe correlation ID and emit a minimal request log."""
 
@@ -39,7 +46,10 @@ class RequestContextMiddleware:
 
         headers = dict(scope.get("headers", []))
         raw_request_id = headers.get(REQUEST_ID_HEADER, b"")
-        candidate = raw_request_id.decode("ascii", errors="ignore")
+        try:
+            candidate = raw_request_id.decode("ascii")
+        except UnicodeDecodeError:
+            candidate = ""
         request_id = candidate if is_valid_request_id(candidate) else uuid4().hex
         scope.setdefault("state", {})["request_id"] = request_id
         token: Token[str | None] = _request_id.set(request_id)
@@ -67,7 +77,7 @@ class RequestContextMiddleware:
                 extra={
                     "event_name": "http_request_completed",
                     "http_method": scope.get("method", ""),
-                    "http_path": scope.get("path", ""),
+                    "http_path": get_safe_route_path(scope),
                     "http_status": status_code,
                     "duration_ms": round((perf_counter() - started_at) * 1000, 2),
                 },

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import logging
+import re
 from collections.abc import Mapping
 from typing import Any, cast
 
@@ -11,9 +12,10 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
-from app.core.request_context import get_request_id
+from app.core.request_context import get_request_id, get_safe_route_path, is_valid_request_id
 
 logger = logging.getLogger(__name__)
+_ERROR_CODE_PATTERN = re.compile(r"^[A-Z][A-Z0-9_]{0,63}$")
 _STATUS_MESSAGES = {
     400: "The request could not be processed.",
     401: "Authentication is required.",
@@ -22,8 +24,22 @@ _STATUS_MESSAGES = {
     405: "The requested method is not allowed.",
     409: "The request conflicts with the current resource state.",
     429: "Too many requests. Try again later.",
-    503: "The service is temporarily unavailable.",
+    500: "An unexpected server error occurred.",
+    503: "Database is not ready.",
 }
+
+
+def _get_request_id(request: Request) -> str | None:
+    """Read the canonical ID from request state, then fall back to context."""
+    state_request_id = getattr(request.state, "request_id", None)
+    if isinstance(state_request_id, str) and is_valid_request_id(state_request_id):
+        return state_request_id
+
+    context_request_id = get_request_id()
+    if isinstance(context_request_id, str) and is_valid_request_id(context_request_id):
+        return context_request_id
+
+    return None
 
 
 def _error_response(
@@ -35,42 +51,45 @@ def _error_response(
     details: Any = None,
     headers: Mapping[str, str] | None = None,
 ) -> JSONResponse:
+    request_id = _get_request_id(request)
     error: dict[str, Any] = {
         "code": code,
         "message": message,
-        "request_id": getattr(request.state, "request_id", None) or get_request_id(),
+        "request_id": request_id,
     }
     if details is not None:
         error["details"] = details
+
+    response_headers = {
+        key: value for key, value in (headers or {}).items() if key.lower() != "x-request-id"
+    }
+    if request_id is not None:
+        response_headers["X-Request-ID"] = request_id
+
     return JSONResponse(
         status_code=status_code,
         content={"error": error},
-        headers=dict(headers or {}),
+        headers=response_headers,
     )
 
 
 async def http_exception_handler(request: Request, exc: Exception) -> JSONResponse:
-    """Map HTTP exceptions to a stable error contract without echoing details."""
+    """Map HTTP exceptions to generic client messages without echoing internal detail."""
     exc = cast(StarletteHTTPException, exc)
-    detail = exc.detail
-    if isinstance(detail, Mapping):
-        code = detail.get("code")
-        message = detail.get("message")
-        if isinstance(code, str) and isinstance(message, str):
-            return _error_response(
-                request,
-                status_code=exc.status_code,
-                code=code,
-                message=message,
-                headers=exc.headers,
-            )
-
     status_code = exc.status_code
     message = _STATUS_MESSAGES.get(status_code, "The request could not be completed.")
+    code = f"HTTP_{status_code}"
+
+    detail = exc.detail
+    if isinstance(detail, Mapping):
+        candidate_code = detail.get("code")
+        if isinstance(candidate_code, str) and _ERROR_CODE_PATTERN.fullmatch(candidate_code):
+            code = candidate_code
+
     return _error_response(
         request,
         status_code=status_code,
-        code=f"HTTP_{status_code}",
+        code=code,
         message=message,
         headers=exc.headers,
     )
@@ -97,13 +116,18 @@ async def validation_exception_handler(
 
 async def unhandled_exception_handler(request: Request, exc: Exception) -> JSONResponse:
     """Log only safe exception metadata and return a generic server error."""
+    request_id = _get_request_id(request)
+    extra: dict[str, Any] = {
+        "event_name": "unhandled_application_exception",
+        "exception_type": type(exc).__name__,
+        "http_path": get_safe_route_path(request.scope),
+    }
+    if request_id is not None:
+        extra["request_id"] = request_id
+
     logger.error(
         "unhandled_application_exception",
-        extra={
-            "event_name": "unhandled_application_exception",
-            "exception_type": type(exc).__name__,
-            "http_path": request.url.path,
-        },
+        extra=extra,
     )
     return _error_response(
         request,
