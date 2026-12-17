@@ -2,8 +2,8 @@
 
 from __future__ import annotations
 
-from sqlalchemy import text
 import pytest
+from sqlalchemy import text
 
 from app.db.session import engine
 
