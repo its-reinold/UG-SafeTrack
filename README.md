@@ -140,8 +140,8 @@ Expected responses when the stack is healthy:
 
 ```bash
 python -m pytest -q
-python -m ruff format --check backend tests
-python -m ruff check backend tests
+python -m ruff format --check backend tests scripts
+python -m ruff check backend tests scripts
 python -m mypy backend/app
 ```
 

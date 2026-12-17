@@ -1,8 +1,8 @@
 # UG-SafeTrack Security CI — Implementation Report
 
 **Task:** UGST-GPT01-SECURITY-CI-IMPLEMENTATION-010  
-**Status:** Implemented in this branch; GitHub Actions evidence is recorded after the workflow actually executes.  
-**Scope:** Additive security automation; the existing platform CI and application behavior are not changed.
+**Status:** Integrated in `integration/stage0-wave2`; verified through the exact-head GitHub Actions runs recorded in Section 8.  
+**Scope:** Security automation plus a narrow extension of Platform CI Ruff coverage to `scripts/`; application runtime behavior and business scope remain unchanged.
 
 ## 1. Implemented controls
 
@@ -51,7 +51,9 @@ A weekly schedule runs only after the workflow is present on the repository defa
 
 The workflow uses pull_request, never pull_request_target. All jobs have contents: read, use full-SHA pinned GitHub Actions, and receive no repository/application secrets. The secret-scanning job does not install project dependencies or execute application code. Raw Gitleaks reports are written only into an ephemeral temporary directory and are not uploaded as artifacts.
 
-The existing .github/workflows/ci.yml is left unchanged. Its platform quality/PostgreSQL and Compose checks continue to execute independently according to their existing branch/event filters.
+The existing .github/workflows/ci.yml is updated narrowly: Ruff format and lint now cover `backend tests scripts`. The PostgreSQL test and Docker Compose smoke jobs retain their existing behavior and continue as separate Platform Foundation CI jobs.
+
+The Security CI push trigger includes `integration/**`. For integration-branch push events, Gitleaks deliberately scans full Git history; the disposable integration-push fixture verifies that a removed synthetic canary is still detected without exposing its value.
 
 ## 4. Failure-closed and output handling
 
@@ -102,7 +104,54 @@ The root .gitignore ignores .env and .env.*, then explicitly re-includes !.env.e
 
 ## 8. Findings and verification evidence
 
-This section is updated with exact commit SHAs, workflow run URLs, job conclusions, actual scanner findings, and fixture outcomes after the new workflow runs. A tool is not marked PASS merely because its configuration exists.
+### Integrated change set and source traceability
+
+- Integration branch: `integration/stage0-wave2`.
+- Canonical base: `chore/stage-0-governance-and-docs` — `06d5e8b6fe319e66ce57d22e5b67dc7c8a3f93bc`.
+- Source PR #12: `f6d2143eb1f69355349c3752981cf3e00da836b8`; integration merge commit: `e8c333e26ace21136f0ddf004422a12393d612f3`.
+- Source PR #7: `303dbc5c16b44f08f5be86eead9b5a4b4a56cab4`; integration merge commit: `26799ab2d4889e27c4ed57297d68f74364fa40bf`.
+- Source PR #13: `caa91e9e7f933221b8f21a2450d539e93b55970f`; integration merge commit: `f94b69d380cf0f56c8c96a1577a65877f566e15f`.
+- Integration security-trigger/historical-scan correction: `8667d979c06f7c3a0cc4a6467b73d5df8e4f0206`.
+- The three source commits were verified as ancestors of the integration branch; each source-to-integration comparison had `behind_by=0`. The ordered merge commits retain each exact source SHA as a second parent.
+
+### Exact-head GitHub Actions evidence
+
+The following two workflow runs completed on the same integration head SHA, `8667d979c06f7c3a0cc4a6467b73d5df8e4f0206` (GitHub-hosted runners, event `pull_request`):
+
+| Workflow | Run | Job-level result |
+|---|---|---|
+| [Platform Foundation CI — run #49963549717](https://github.com/its-reinold/UG-SafeTrack/actions/runs/49963549717) | `49963549717` | Backend quality and PostgreSQL tests — **SUCCESS**; Docker Compose clean startup and health checks — **SUCCESS** |
+| [Security CI — run #49963549683](https://github.com/its-reinold/UG-SafeTrack/actions/runs/49963549683) | `49963549683` | Gitleaks secret and history scan — **SUCCESS**; pip-audit runtime and development dependency audit — **SUCCESS**; Bandit Python static security analysis — **SUCCESS** |
+
+**Platform Foundation CI evidence from job logs**
+
+- Ruff formatting: `24 files already formatted`.
+- Ruff lint: `All checks passed!`.
+- mypy: `Success: no issues found in 10 source files`.
+- PostgreSQL-backed pytest: `27 passed in 0.70s`.
+- Docker Compose configuration validation, image build, full stack startup, and teardown completed successfully.
+- Liveness response: `{"status":"ok"}`.
+- Database readiness response: `{"status":"ready","dependencies":{"database":"ok"}}`.
+
+**Actual security scanner findings from job logs**
+
+- **Gitleaks 8.30.1:** `PASS: Gitleaks 8.30.1; selected range scanned without findings.` No unexcepted secret finding was reported for the selected canonical-to-integration PR range. The integration push-specific fixture also proved full-history detection of a generated synthetic canary removed in a later commit; the canary was not printed.
+- **pip-audit 2.10.1:** `PASS: pip-audit 2.10.1; requirements-dev.txt graph has no known advisories.` No known advisory was reported in the resolved runtime + development dependency graph.
+- **Bandit 1.9.4:** `PASS: Bandit 1.9.4; backend/app and backend/migrations passed Medium/Medium.` No blocking Medium/Medium-or-higher finding was reported in the scanned application and migration paths.
+
+**Fixture and policy results**
+
+- `python -m py_compile scripts/security/validate_fixtures.py`: **PASS** in each Security CI job.
+- Gitleaks fixtures: **PASS** — clean scan; PR-range synthetic detection; redaction; removed-secret full-history detection; integration-push full-history detection; incomplete required PR range rejection; exact exception identity and expiry policy.
+- pip-audit fixtures: **PASS** — empty dependency graph accepted; disposable vulnerable `urllib3==1.26.4` dependency generated a blocking advisory as expected.
+- Bandit fixtures: **PASS** — synthetic B602 finding detected; clean Python fixture accepted.
+- Git ignore fixture: **PASS** — `.env` and `.env.*` ignored during ordinary staging while `.env.example` remained trackable.
+
+### Evidence scope and remaining boundaries
+
+The run pair above is the first complete exact-head verification of the integrated source and integration-specific scanner correction. A subsequent documentation-only evidence refresh changes the integration head; Platform and Security workflows must both be rerun on that resulting head before it is treated as the final accepted PR head. The current exact integration head and latest required run IDs are maintained in Draft PR #19 and its Checks tab.
+
+Local workstation execution is **NOT_RUN** by this agent. The results above are from GitHub-hosted runners only. Independent GPT-02 QA, Project Owner workstation Docker execution, and Project Owner acceptance remain separate gates.
 
 ## 9. Known limitations
 
