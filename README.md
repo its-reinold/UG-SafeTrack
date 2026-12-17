@@ -8,34 +8,46 @@ UG-SafeTrack is an educational portfolio prototype intended to model underground
 
 ## Current project status
 
-The canonical Stage 0 integration branch is `chore/stage-0-governance-and-docs`. It is a development foundation, not a production release. At the time of this report, that branch has not been merged into `main`.
+The canonical Stage 0 review base is `chore/stage-0-governance-and-docs` at `06d5e8b6fe319e66ce57d22e5b67dc7c8a3f93bc`. This is a development foundation and has not been merged into `main`.
 
-### Implemented platform foundation
+The latest Stage 0 Wave 2 integration candidate is **PR #19** on `integration/stage0-wave2`, head `1b17d5173879f0adb34ebde404c04ee044847bf6`. PR #19 is **OPEN / DRAFT / NOT MERGED**. It is the current integration/evidence candidate, not the canonical branch, not accepted, and not a production release. `main` remains at `70d4623d64d6d7ee84b2776f351fd92897732547`.
 
-The canonical branch currently contains:
+### Implemented Stage 0 platform foundation
 
-- **FastAPI application:** a minimal backend service with process liveness and database readiness endpoints.
-- **Validated configuration:** Pydantic Settings validates `APP_ENV`, `LOG_LEVEL`, and `DATABASE_URL`; the database URL is represented as `SecretStr` and restricted to supported PostgreSQL/psycopg or SQLite test URLs.
-- **Database infrastructure:** SQLAlchemy session lifecycle and PostgreSQL connectivity foundation, with Alembic scaffolding. No business tables or business migrations are created.
-- **Health probes:** `GET /health` checks process liveness without depending on PostgreSQL; `GET /ready` executes a read-only database query and reports HTTP 503 when the database is unavailable.
-- **Request context and errors:** request correlation middleware and a consistent error-response envelope are included in the platform foundation.
-- **Logging and request correlation:** structured JSON logging, recursive redaction of sensitive fields and nested values, redaction of credential text/authorization values/database URLs/DSNs, validated request IDs, and safe HTTP error responses are implemented in the Stage 0 integration branch. Additional regression coverage is included in Draft PR #19; independent GPT-02 verification and Project Owner acceptance remain pending. This is not a security certification.
-- **Container baseline:** the backend Docker image runs as the non-root `app` user. Docker Compose publishes the backend and PostgreSQL ports on host loopback (`127.0.0.1`).
-- **Automated checks:** the GitHub Actions workflow runs Ruff formatting/lint checks, mypy, PostgreSQL-backed pytest tests, and a Docker Compose build/startup/health smoke test.
+The canonical review base provides the platform foundation only:
 
-### Not implemented
+- **FastAPI application:** minimal backend service with process liveness and database readiness endpoints.
+- **Validated configuration:** Pydantic Settings validates `APP_ENV`, `LOG_LEVEL`, and `DATABASE_URL`; the database URL is represented as `SecretStr`.
+- **Database infrastructure:** SQLAlchemy session lifecycle, PostgreSQL connectivity foundation, and Alembic scaffolding. No business tables or business migrations are created.
+- **Health probes:** `GET /health` checks process liveness; `GET /ready` executes a read-only database query and reports HTTP 503 when the database is unavailable.
+- **Platform security foundation:** request correlation, an error-response envelope, structured JSON logging, a non-root backend container, and loopback-only Compose port publication.
+- **Automated platform checks:** Ruff, mypy, PostgreSQL-backed pytest, and Docker Compose startup/health smoke coverage.
 
-The following capabilities are not available in this Stage 0 foundation:
+### Additional hardening in PR #19 — candidate only
 
+The OPEN/DRAFT PR #19 candidate consolidates expanded logging redaction, request-correlation/error regression coverage, Gitleaks, pip-audit, and Bandit security CI. Platform Foundation CI and Security CI both passed on the exact PR #19 head `1b17d5173879f0adb34ebde404c04ee044847bf6` (runs [#49967207606](https://github.com/its-reinold/UG-SafeTrack/actions/runs/49967207606) and [#49967207623](https://github.com/its-reinold/UG-SafeTrack/actions/runs/49967207623)). These are developer CI results, not independent QA acceptance or security certification. The candidate has not been merged into the canonical review base.
+
+### Pending independent QA
+
+Independent GPT-02 verification of the exact PR #19 integration SHA remains **PENDING / NOT ACCEPTED**. Project Owner workstation Docker Compose execution and Project Owner acceptance also remain **NOT VERIFIED**. Green developer CI does not substitute for those gates.
+
+### Proposed design — not approved
+
+The logical ERD, specifications, ADR-0001 through ADR-0009, and OD-01 through OD-09 contain design proposals. All nine ADRs remain **PROPOSED** and all nine Open Decisions remain **OPEN / UNRESOLVED** pending explicit Project Owner decisions. A recommendation or the presence of a document is not approval.
+
+### Business implementation — blocked / not implemented
+
+The following capabilities are not available in the Stage 0 platform foundation and are not authorized by unresolved design proposals:
+
+- Business database models, business tables, and Alembic business migrations.
 - User authentication, login/logout, password lifecycle, and RBAC enforcement.
 - Personnel, tag, site, zone, checkpoint, or user-management business APIs.
 - ENTRY/EXIT processing or access-state transitions.
-- RFID event generation, underground positioning, live workforce tracking, or location freshness processing.
-- Incident creation, personnel snapshots, confirmation/evacuation workflows, and incident reporting.
-- Frontend application screens, dashboards, or reporting.
-- Production mine-system integrations, hardware integrations, deployment, or operational monitoring.
+- RFID tracking-event ingestion, latest-detection logic, or location-freshness processing.
+- Incident creation, personnel snapshots, confirmation/evacuation workflows, or incident reporting.
+- Frontend screens, dashboards, simulator behavior, and production mine-system integrations.
 
-The logical entities and domain rules are documented in `docs/ERD.md` and `docs/SPEC.md`; documentation does not mean that the corresponding database schema or business behavior exists.
+The logical entities and domain rules in `docs/ERD.md` and `docs/SPEC.md` are proposals/specifications only. Documentation does not mean the corresponding schema or behavior exists.
 
 ## Technology baseline
 
@@ -155,9 +167,11 @@ Use `docker compose down --volumes` only when you intentionally want to delete t
 
 ## Verification evidence and limitations
 
-The canonical base commit `06d5e8b6fe319e66ce57d22e5b67dc7c8a3f93bc` passed GitHub Actions run [#49713607628](https://github.com/its-reinold/UG-SafeTrack/actions/runs/49713607628) on 16 December 2026. The run completed both the backend-quality/PostgreSQL test job and the Docker Compose smoke-test job successfully; the pytest log reported **11 passed**. This is evidence for the canonical base commit, not a substitute for the checks on any later reconciliation commit.
-
-Docker execution on the Project Owner's own workstation remains **NOT VERIFIED**. GitHub-hosted CI success must not be presented as a local workstation test.
+- **Canonical review base:** `06d5e8b6fe319e66ce57d22e5b67dc7c8a3f93bc` passed GitHub Actions run [#49713607628](https://github.com/its-reinold/UG-SafeTrack/actions/runs/49713607628) on 16 December 2026. This is historical evidence for the canonical base SHA.
+- **Latest integration candidate:** PR #19 head `1b17d5173879f0adb34ebde404c04ee044847bf6` passed Platform Foundation CI run [#49967207606](https://github.com/its-reinold/UG-SafeTrack/actions/runs/49967207606) and Security CI run [#49967207623](https://github.com/its-reinold/UG-SafeTrack/actions/runs/49967207623) on 17 December 2026. Platform CI reported 34 passing PostgreSQL-backed tests and successful Compose health checks. Security CI reported successful Gitleaks, pip-audit, and Bandit jobs.
+- These runs apply to the exact PR #19 integration head. They do not validate subsequent documentation commits or establish independent QA acceptance.
+- Docker execution on the Project Owner's own workstation remains **NOT VERIFIED**.
+- Independent GPT-02 QA and Project Owner acceptance remain **PENDING**.
 
 ## Project documentation and governance
 

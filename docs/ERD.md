@@ -1,7 +1,7 @@
 # UG-SafeTrack — Logical ERD (Stage 0)
 
 **Status:** Logical proposal based on the approved 12-table list and A01–A07, T01–T06, E01–E05.  
-**Important:** This is a logical model, not a migration or finalized physical schema. Column types, exact nullability, tag lifecycle, tie-break policy, incident lifecycle, and retention rules remain subject to approval before database implementation.
+**Important:** This is a logical model, not a migration or finalized physical schema. The DC-02 accepted/rejected checkpoint rule below is documented as a proposal only. Column types, exact nullability, tag lifecycle, tie-break policy, incident lifecycle, and retention rules remain subject to approval before database implementation.
 
 ## 1. Mermaid ER diagram
 
@@ -157,7 +157,11 @@ The following are logical constraints required or directly implied by the model.
 ## 4. Referential and business-consistency constraints
 
 1. An accepted access event must reference a registered tag consistently assigned to the referenced active personnel at scan time (A01). A rejected attempt may not resolve to a registered tag/personnel, so its resolved `tag_id` and `personnel_id` FKs must be nullable; retain submitted synthetic identifiers (for example `submitted_tag_uid`) and the rejection reason to satisfy A06. The simple foreign keys shown above do not alone guarantee cross-record consistency; enforce it in the backend transaction and consider a composite FK after tag lifecycle is finalized.
-2. An access event must reference a registered checkpoint. The checkpoint is used to identify the simulated scan location.
+2. Checkpoint resolution depends on the event result (DC-02):
+   - An ACCEPTED access event MUST reference a registered checkpoint; `checkpoint_id` must resolve to that registered checkpoint.
+   - A REJECTED event may have `checkpoint_id = NULL` when the submitted checkpoint code cannot be resolved.
+   - Preserve the originally submitted checkpoint code in `submitted_checkpoint_code`, even when no registered checkpoint record can be resolved. Retain the rejection reason.
+   - This is a proposed/documented rule only. It does not authorize or create business ORM models, SQL migrations, database constraints, endpoints, or application logic.
 3. A tracking event's `personnel_id`, `tag_id`, and `checkpoint_id` must identify a consistent registered association (T01).
 4. Access state is derived from the latest accepted access event for a person. Rejected access events never change the derived state (A02–A06).
 5. Processing the access-state check and inserting an accepted event must be atomic and serialized per person (A07). A PostgreSQL row lock on the personnel row is a candidate implementation.
