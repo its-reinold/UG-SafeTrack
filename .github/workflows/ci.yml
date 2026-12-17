@@ -45,6 +45,20 @@ jobs:
       - name: Install development dependencies
         run: python -m pip install -r requirements-dev.txt
 
+      - name: Diagnose Ruff formatting and lint findings
+        shell: bash
+        run: |
+          set +e
+          python -m ruff format --diff scripts/security
+          format_status=$?
+          python -m ruff check scripts/security
+          lint_status=$?
+          echo "Ruff format diagnostic exit: $format_status"
+          echo "Ruff lint diagnostic exit: $lint_status"
+          if [[ "$format_status" -ne 0 || "$lint_status" -ne 0 ]]; then
+            exit 1
+          fi
+
       - name: Check formatting
         run: python -m ruff format --check backend tests scripts
 
