@@ -70,7 +70,10 @@ def test_gitleaks() -> None:
         base = init_repo(repo)
         # Build a GitHub-token-shaped canary only at runtime.
         canary = "ghp_" + "aB3dE6gH9jK2mN5pQ8sT1vW4xY7zA0cD3fGH"
-        allow_marker = "# gitleaks" + ":" + "allow"\n        (repo / "canary.txt").write_text("temporary_value=" + canary + " " + allow_marker + "\n", encoding="utf-8")
+        allow_marker = "# gitleaks" + ":" + "allow"
+        (repo / "canary.txt").write_text(
+            "temporary_value=" + canary + " " + allow_marker + "\n", encoding="utf-8"
+        )
         git(repo, "add", "canary.txt")
         git(repo, "commit", "-qm", "fixture: add generated token canary")
         head = git(repo, "rev-parse", "HEAD")
