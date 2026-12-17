@@ -1,11 +1,37 @@
+# Local environment files
 .env
 .env.*
 !.env.example
-.venv
-__pycache__
+
+# Python virtual environments and bytecode
+.venv/
+venv/
+__pycache__/
 *.py[cod]
-.pytest_cache
-.ruff_cache
-.mypy_cache
-.git
+
+# Test, type-checking, lint, and coverage artifacts
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage*
+htmlcov/
+
+# Logs and temporary files
+*.log
+*.tmp
+temp/
+tmp/
+
+# IDE and editor files
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# Version-control metadata and OS-generated files
+.git/
 .gitignore
+.DS_Store
+Thumbs.db
+desktop.ini
