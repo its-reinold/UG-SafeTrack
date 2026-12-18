@@ -1,0 +1,153 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<qa_report id="UGST-GPT02-STAGE0-INDEPENDENT-AUDIT-2026-12-18"
+ author="GPT02" role="Independent QA Engineer" project="UG-SafeTrack"
+ repository="https://github.com/its-reinold/UG-SafeTrack"
+ base_branch="main" baseline_sha="70d4623d64d6d7ee84b2776f351fd92897732547"
+ observed_main_sha="70d4623d64d6d7ee84b2776f351fd92897732547"
+ audit_date="2026-12-18" requested_branch="qa/gpt02-stage0-audit"
+ overall_result="FAIL" release_recommendation="NOT_APPROVED_PENDING_LOCAL_RUNTIME_RETEST">
+ <summary>
+  <observation>Remote main exactly matches the requested baseline SHA.</observation>
+  <observation>GitHub Actions run 49160914652 for main completed success; job Health endpoint test and all steps completed success.</observation>
+  <observation>18 remote branches were found: main and 17 non-main; every non-main branch is 0 behind main.</observation>
+  <limitation>Clean clone failed because github.com DNS resolution failed in this execution environment. Docker is not installed. Local Compose, live HTTP, pip installation and pytest were therefore not run.</limitation>
+  <conclusion>Stage 0 is not approved by this independent audit because local acceptance evidence is incomplete and four hardening defects remain open. This does not prove the app endpoint or Docker image fails.</conclusion>
+ </summary>
+ <checks>
+  <check id="C01-REMOTE-REPOSITORY" status="PASS" severity="INFO">
+   <command>GitHub repository metadata lookup</command>
+   <observed_output>Repository exists, is public, and default branch is main.</observed_output>
+   <commit_sha>70d4623d64d6d7ee84b2776f351fd92897732547</commit_sha>
+  </check>
+  <check id="C02-CLEAN-CLONE" status="FAIL" severity="BLOCKER">
+   <command>git clone --no-tags https://github.com/its-reinold/UG-SafeTrack.git /tmp/ug-safetrack-gpt02-audit</command>
+   <observed_output><![CDATA[fatal: unable to access 'https://github.com/its-reinold/UG-SafeTrack.git/': Could not resolve host: github.com; exit status 128]]></observed_output>
+   <commit_sha>70d4623d64d6d7ee84b2776f351fd92897732547</commit_sha>
+  </check>
+  <check id="C03-BASELINE-SHA" status="PASS" severity="INFO">
+   <command>GET GitHub branches/main API</command>
+   <observed_output>main SHA equals requested SHA 70d4623d64d6d7ee84b2776f351fd92897732547.</observed_output>
+   <commit_sha>70d4623d64d6d7ee84b2776f351fd92897732547</commit_sha>
+  </check>
+  <check id="C04-GIT-WORKTREE" status="NOT RUN" severity="INFO">
+   <command>git status --short --branch</command>
+   <observed_output>Working directory absent because clone failed.</observed_output>
+   <commit_sha>70d4623d64d6d7ee84b2776f351fd92897732547</commit_sha>
+   <reason>No clean clone directory was created.</reason>
+  </check>
+  <check id="C05-DOCKER" status="NOT RUN" severity="BLOCKER">
+   <command>docker --version; docker compose version</command>
+   <observed_output>docker: command not found; Docker Compose CLI not available.</observed_output>
+   <commit_sha>70d4623d64d6d7ee84b2776f351fd92897732547</commit_sha>
+  </check>
+  <check id="C06-COMPOSE-RUNTIME" status="NOT RUN" severity="BLOCKER">
+   <command>Copy .env.example to .env; docker compose up --build</command>
+   <observed_output>Not run; no clone directory and no Docker executable.</observed_output>
+   <commit_sha>70d4623d64d6d7ee84b2776f351fd92897732547</commit_sha>
+   <reason>Prerequisites unavailable; no service or volume was started.</reason>
+  </check>
+  <check id="C07-HTTP-HEALTH" status="NOT RUN" severity="BLOCKER">
+   <command>GET http://127.0.0.1:8000/health</command>
+   <observed_output>No local backend listener started; HTTP status/body not available.</observed_output>
+   <commit_sha>70d4623d64d6d7ee84b2776f351fd92897732547</commit_sha>
+   <reason>Docker not installed and clone failed. Static source contract is {"status":"ok"}, but this is not live evidence.</reason>
+  </check>
+  <check id="C08-DEV-DEPENDENCIES" status="PASS" severity="INFO">
+   <command>GitHub Contents API: requirements-dev.txt on main</command>
+   <observed_output>File exists; includes backend requirements, HTTPX and pytest.</observed_output>
+   <commit_sha>70d4623d64d6d7ee84b2776f351fd92897732547</commit_sha>
+   <evidence_url>https://github.com/its-reinold/UG-SafeTrack/blob/main/requirements-dev.txt</evidence_url>
+  </check>
+  <check id="C09-PIP-INSTALL" status="NOT RUN" severity="INFO">
+   <command>pip install -r requirements-dev.txt</command>
+   <observed_output>Not run; requirements file is not locally available from a clean checkout.</observed_output>
+   <commit_sha>70d4623d64d6d7ee84b2776f351fd92897732547</commit_sha>
+  </check>
+  <check id="C10-PYTEST" status="NOT RUN" severity="INFO">
+   <command>pytest -q</command>
+   <observed_output>Not run; clean source checkout/dependencies unavailable.</observed_output>
+   <commit_sha>70d4623d64d6d7ee84b2776f351fd92897732547</commit_sha>
+  </check>
+  <check id="C11-STATIC-AUDIT" status="PASS" severity="INFO">
+   <command>Fetch and inspect all assigned source/config/doc files from GitHub Contents API at main</command>
+   <observed_output>Inspected Dockerfile, DB session/base, Alembic env/config, health tests, .gitignore, redacted .env.example, Compose, CI workflow, requirements and baseline documents. Findings D-001..D-004 recorded below.</observed_output>
+   <commit_sha>70d4623d64d6d7ee84b2776f351fd92897732547</commit_sha>
+  </check>
+  <check id="C12-TRACKED-ENV-FILES" status="PASS" severity="INFO">
+   <command>GET Git Trees recursive for baseline SHA</command>
+   <observed_output>29 tracked blobs; .env.example is the only .env-like tracked path; .env is not tracked.</observed_output>
+   <commit_sha>70d4623d64d6d7ee84b2776f351fd92897732547</commit_sha>
+  </check>
+  <check id="C13-GITHUB-ACTIONS" status="PASS" severity="INFO">
+   <command>Fetch workflow ci.yml and workflow runs for exact main SHA; fetch run jobs</command>
+   <observed_output>Workflow ID 452668809 active. Run ID 49160914652 completed; conclusion success. Job Health endpoint test and all reported steps completed success.</observed_output>
+   <commit_sha>70d4623d64d6d7ee84b2776f351fd92897732547</commit_sha>
+   <evidence_url>https://github.com/its-reinold/UG-SafeTrack/actions/runs/49160914652</evidence_url>
+  </check>
+  <check id="C14-ACTIONS-VERSION-VALIDITY" status="PASS" severity="INFO">
+   <command>Verify published major tags for actions/checkout@v7 and actions/setup-python@v7</command>
+   <observed_output>Both v7 major tags are published and valid at audit time.</observed_output>
+   <commit_sha>70d4623d64d6d7ee84b2776f351fd92897732547</commit_sha>
+  </check>
+  <check id="C15-LEGACY-COMMIT-STATUS" status="FAIL" severity="INFO">
+   <command>GET combined commit status for main SHA</command>
+   <observed_output>Legacy commit status state=pending; total_count=0; no status contexts.</observed_output>
+   <commit_sha>70d4623d64d6d7ee84b2776f351fd92897732547</commit_sha>
+   <reason>This is a status-reporting gap only; it does not override the separate successful GitHub Actions run.</reason>
+  </check>
+  <check id="C16-BRANCH-INVENTORY" status="PASS" severity="INFO">
+   <command>Enumerate all branch refs and compare every non-main branch to main</command>
+   <observed_output>18 branches total; 17 non-main branches; all 0 behind main. One branch identical to main, remaining ahead 1–71 commits. See stage0-branch-inventory.md.</observed_output>
+   <commit_sha>70d4623d64d6d7ee84b2776f351fd92897732547</commit_sha>
+   <evidence_url>https://github.com/its-reinold/UG-SafeTrack/branches/all</evidence_url>
+  </check>
+  <check id="C17-PR-CHAIN" status="PASS" severity="INFO">
+   <command>Fetch PR metadata for #3, #19, #20 and #21</command>
+   <observed_output>#3 draft ADR proposal to main; #19 draft integration Wave 2 to chore/stage-0-governance-and-docs; #20 draft closure stacked on integration; #21 draft QA retest stacked on integration. mergeable=true is not an approval signal.</observed_output>
+   <commit_sha>70d4623d64d6d7ee84b2776f351fd92897732547</commit_sha>
+  </check>
+ </checks>
+ <defects>
+  <defect id="D-001" severity="P2-MEDIUM" status="OPEN" file="backend/Dockerfile">
+   <title>Backend image has no non-root runtime user.</title>
+   <evidence>No USER instruction or app user creation step appears before CMD; python:3.12-slim default user remains root.</evidence>
+   <reproduction>Inspect backend/Dockerfile at main SHA and verify the absence of USER before CMD.</reproduction>
+   <recommendation>Create a dedicated unprivileged user, chown runtime files and assert built-image UID is non-zero in CI.</recommendation>
+  </defect>
+  <defect id="D-002" severity="P2-MEDIUM" status="OPEN" file="backend/app/db/session.py; backend/alembic.ini">
+   <title>Database configuration silently falls back to a source-controlled disposable credential.</title>
+   <evidence>session.py defines a hard-coded DATABASE_URL fallback; alembic.ini contains a static URL. Both contain an expressly disposable local-development password marker, not a production credential.</evidence>
+   <impact>Missing runtime configuration does not fail fast and can use a known committed default.</impact>
+   <reproduction>Unset DATABASE_URL and inspect the configured session URL; run Alembic configuration without DATABASE_URL.</reproduction>
+   <recommendation>Require validated DATABASE_URL and remove credential-bearing defaults; return a safe configuration error when absent.</recommendation>
+  </defect>
+  <defect id="D-003" severity="P3-LOW" status="OPEN" file=".gitignore">
+   <title>.gitignore excludes .env but not common .env.* variants.</title>
+   <evidence>The exact .env pattern exists; no .env.* wildcard/allowlist exists. Currently no .env or other env file is tracked in main.</evidence>
+   <reproduction>In a clean clone create a disposable .env.local and run git check-ignore -v .env.local.</reproduction>
+   <recommendation>Ignore .env* and explicitly allow reviewed templates such as .env.example; verify with git check-ignore.</recommendation>
+  </defect>
+  <defect id="D-004" severity="P2-MEDIUM" status="OPEN" file="docker-compose.yml">
+   <title>Backend port publication has no explicit loopback bind.</title>
+   <evidence>The Compose port string is ${APP_PORT:-8000}:8000, not 127.0.0.1 bound.</evidence>
+   <impact>When started on a reachable host, the development API may be exposed on interfaces beyond localhost. PostgreSQL is not host-published.</impact>
+   <reproduction>Inspect docker-compose.yml; in a Docker lab inspect published port bindings after startup.</reproduction>
+   <recommendation>Bind to 127.0.0.1 by default or require explicit opt-in to wider exposure.</recommendation>
+  </defect>
+ </defects>
+ <non_defect_observations>
+  <item>GET /health is a liveness endpoint by design; database readiness is explicitly separate. Not a Stage 0 defect.</item>
+  <item>Health test checks HTTP 200 and exact status body; suitable for one-route liveness scope, but not proof of live container behavior.</item>
+  <item>SQLAlchemy Base and empty migration metadata are consistent with Stage 0 exclusion of business schema.</item>
+  <item>.env.example uses documented disposable development values; no value is reproduced here as a secret.</item>
+ </non_defect_observations>
+ <audit_integrity application_code_modified="false" branches_deleted="false" merge_performed="false"
+  force_push_performed="false" production_accessed="false" real_data_used="false"
+  owner_decision_made="false"/>
+ <follow_up>
+  <item>Repeat clean clone, Docker Compose startup and /health HTTP/body verification from a network-enabled Docker-capable runner.</item>
+  <item>Run pip install -r requirements-dev.txt and pytest -q from clean clone.</item>
+  <item>Resolve D-001..D-004 in an implementation PR and request a new independent QA retest.</item>
+  <item>Owner must review open ADRs and staged PR targets before integration or merge.</item>
+ </follow_up>
+</qa_report>
