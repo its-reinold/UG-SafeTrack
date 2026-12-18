@@ -120,7 +120,7 @@
     <required_state>DRAFT</required_state>
     <merge_allowed>false</merge_allowed>
     <reason>Reconciliation with T-R1 is pending; independent QA review and explicit Owner approval are not complete.</reason>
-    <url status="PENDING_CREATION">Draft PR URL to be recorded after GitHub creates the PR.</url>
+    <url status="CREATED">https://github.com/its-reinold/UG-SafeTrack/pull/22</url>
   </pull_request>
 
   <qa_boundary>
