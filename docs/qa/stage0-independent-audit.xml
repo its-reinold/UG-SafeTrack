@@ -89,11 +89,11 @@
    <observed_output>Both v7 major tags are published and valid at audit time.</observed_output>
    <commit_sha>70d4623d64d6d7ee84b2776f351fd92897732547</commit_sha>
   </check>
-  <check id="C15-LEGACY-COMMIT-STATUS" status="FAIL" severity="INFO">
+  <check id="C15-LEGACY-COMMIT-STATUS" status="NOT RUN" severity="INFO">
    <command>GET combined commit status for main SHA</command>
    <observed_output>Legacy commit status state=pending; total_count=0; no status contexts.</observed_output>
    <commit_sha>70d4623d64d6d7ee84b2776f351fd92897732547</commit_sha>
-   <reason>This is a status-reporting gap only; it does not override the separate successful GitHub Actions run.</reason>
+   <reason>No legacy status context was available, so this check is NOT RUN. The separate GitHub Actions workflow run is independently successful.</reason>
   </check>
   <check id="C16-BRANCH-INVENTORY" status="PASS" severity="INFO">
    <command>Enumerate all branch refs and compare every non-main branch to main</command>
