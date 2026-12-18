@@ -1,0 +1,143 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<stage_report author="GPT01" task="ASG-R-02" issued="2026-12-18" status="PARTIALLY_COMPLETE">
+  <repository>its-reinold/UG-SafeTrack</repository>
+  <baseline>
+    <branch>main</branch>
+    <sha>70d4623d64d6d7ee84b2776f351fd92897732547</sha>
+    <documents>
+      <file>docs/SPEC.md</file>
+      <file>docs/ERD.md</file>
+      <file>docs/ARCHITECTURE.md</file>
+      <file>docs/UG-SafeTrack_Project_Charter_v1.0.md</file>
+    </documents>
+    <baseline_integrity>UNCHANGED</baseline_integrity>
+    <diff_summary>Only new documentation files were added on the working branch. No baseline document was overwritten or modified.</diff_summary>
+  </baseline>
+
+  <execution>
+    <working_branch>docs/adr-od-01-10</working_branch>
+    <branch_created_from_sha>70d4623d64d6d7ee84b2776f351fd92897732547</branch_created_from_sha>
+    <current_documentation_commit sha="af3642b24f2281e3161e1cf5b2d890da2861d627">Commit returned by GitHub when docs/adr/README.md was added; it contains the ten ADR files and index.</current_documentation_commit>
+    <commit_count_at_documentation_index>11</commit_count_at_documentation_index>
+    <comparison status="ahead" ahead_by="11" behind_by="0">
+      <merge_base>70d4623d64d6d7ee84b2776f351fd92897732547</merge_base>
+      <changed_files>11</changed_files>
+      <added_files>11</added_files>
+      <modified_files>0</modified_files>
+      <deleted_files>0</deleted_files>
+    </comparison>
+  </execution>
+
+  <deliverables status="DRAFT_CREATED">
+    <directory>docs/adr/</directory>
+    <file path="docs/adr/ADR-0010-tag-assignment-cardinality-and-history.md" decision="OD-01" status="PROPOSED"/>
+    <file path="docs/adr/ADR-0011-tracking-t03-deterministic-tie-break.md" decision="OD-02" status="PROPOSED"/>
+    <file path="docs/adr/ADR-0012-tracking-staleness-threshold-policy.md" decision="OD-03" status="PROPOSED"/>
+    <file path="docs/adr/ADR-0013-incident-lifecycle-and-reopen.md" decision="OD-04" status="PROPOSED"/>
+    <file path="docs/adr/ADR-0014-incident-location-representation.md" decision="OD-05" status="PROPOSED"/>
+    <file path="docs/adr/ADR-0015-event-timezone-and-utc-policy.md" decision="OD-06" status="PROPOSED"/>
+    <file path="docs/adr/ADR-0016-audit-actor-and-retention-policy.md" decision="OD-07" status="PROPOSED"/>
+    <file path="docs/adr/ADR-0017-password-hashing-and-session-management.md" decision="OD-08" origin="ADDITIONAL_MANAGER_PROPOSAL_NOT_LISTED_IN_BASELINE_SPEC" status="PROPOSED"/>
+    <file path="docs/adr/ADR-0018-dashboard-near-real-time-delivery-channel.md" decision="OD-09" origin="ADDITIONAL_MANAGER_PROPOSAL_NOT_LISTED_IN_BASELINE_SPEC" status="PROPOSED"/>
+    <file path="docs/adr/ADR-0019-ai-insight-governance-and-mode.md" decision="OD-10" origin="ADDITIONAL_MANAGER_PROPOSAL_NOT_LISTED_IN_BASELINE_SPEC" status="PROPOSED"/>
+    <file path="docs/adr/README.md" type="index"/>
+    <file path="stage_report.xml" type="stage_report"/>
+  </deliverables>
+
+  <decision_provenance>
+    <original_spec_open_decisions>OD-01 through OD-07 are listed in docs/SPEC.md section 10 at the supplied baseline SHA.</original_spec_open_decisions>
+    <manager_additions>OD-08 through OD-10 are additional proposals from this assignment. They are not asserted to be original SPEC open decisions. Charter has general authentication/password hashing and dashboard/reporting requirements, but no detailed selections for these three topics.</manager_additions>
+    <manager_master_prompt status="NOT_FOUND_IN_SUPPLIED_BASELINE_PATHS">Recommendations are based on directions included in ASG-R-02. No separate manager_master_prompt file was available among the supplied baseline source paths.</manager_master_prompt>
+    <numbering>
+      <existing_draft>Draft PR #3 on docs/phase-01-adr-proposals uses ADR-0001 through ADR-0009.</existing_draft>
+      <new_range>ADR-0010 through ADR-0019</new_range>
+      <reason>Continue from the next unique number and avoid overwriting the existing draft set.</reason>
+      <reconciliation_required>Existing ADR-0001 through ADR-0009 overlap some topics and contain proposals that differ from this set. Neither set is accepted. Manager/Owner reconciliation is required before publishing a consolidated decision register.</reconciliation_required>
+    </numbering>
+  </decision_provenance>
+
+  <index_summary>
+    <location>docs/adr/README.md</location>
+    <contains>ADR list, OD mapping, titles, PROPOSED status, baseline documents affected, Stage 1 feature gate, and Track X classification column.</contains>
+    <track_x status="UNCLASSIFIED">Track X is not defined in the assignment inputs or baseline files inspected. No ADR has been classified as Track X; Manager must provide the definition/mapping.</track_x>
+    <stage_1_gate>Gate column is scoped to relevant business feature implementation. It does not claim that all unrelated Stage 1 foundation work is globally blocked.</stage_1_gate>
+  </index_summary>
+
+  <consistency_checks>
+    <check id="C01" result="PASS">Ten ADR files exist and map one-to-one to OD-01 through OD-10.</check>
+    <check id="C02" result="PASS">All ten ADR files have status PROPOSED and explicit Owner approval boundary.</check>
+    <check id="C03" result="PASS">Each ADR contains at least two alternatives; the inspected set contains at least three alternatives in every ADR.</check>
+    <check id="C04" result="PASS">Each ADR contains context, constraints, options/trade-offs, initial Manager recommendation, technical consequences, security/privacy risks, affected documents, and Owner questions.</check>
+    <check id="C05" result="PASS">OD-08 through OD-10 are identified as additional Manager proposals, not as original SPEC open decisions.</check>
+    <check id="C06" result="PASS">No numeric tracking freshness threshold was selected in ADR-0012.</check>
+    <check id="C07" result="PASS">No final audit retention duration was selected in ADR-0016.</check>
+    <check id="C08" result="PASS">No password hash cost parameters, token TTL, or login rate-limit thresholds were selected in ADR-0017.</check>
+    <check id="C09" result="PASS">No latency SLA, polling interval, event rate, or concurrent-client performance target was selected in ADR-0018.</check>
+    <check id="C10" result="PASS">No AI model/provider/prompt/token budget/retention value was selected; generative mode is proposed as default OFF in ADR-0019.</check>
+    <check id="C11" result="PASS">No ERD/SPEC/ARCHITECTURE/Charter baseline file, application source, migration, route, or ORM model was changed.</check>
+    <check id="C12" result="PASS">No sensor/hardware/protocol/accuracy/performance capability or verified physical location claim was invented.</check>
+    <check id="C13" result="PASS">Access state is documented separately from tracking; tracking must not mutate access state.</check>
+    <check id="C14" result="PASS">Only synthetic project data is permitted; no actual company or worker records are included.</check>
+    <check id="C15" result="PASS_WITH_LIMITATION">All assigned HC items explicitly present in the task were considered. HC-03, HC-06, and HC-12 were not supplied in the task text or found in the baseline source set inspected; their content must be provided before claiming full HC-01–HC-12 reconciliation.</check>
+    <check id="C16" result="PASS">All changed paths in baseline-to-branch comparison were newly added ADR/index documentation paths; no pre-existing baseline file was modified.</check>
+    <check id="C17" result="NOT_APPLICABLE">Application tests and migrations were not run or created because this is documentation-only and no decision is accepted.</check>
+  </consistency_checks>
+
+  <audit_reconciliation>
+    <task_audit id="T-R1" status="PENDING_NOT_FOUND">
+      <finding>No report or pull request explicitly identified as T-R1 was found in the PR/Issue searches performed for this draft.</finding>
+      <limitation>This is not evidence that T-R1 passed or that it contained no findings. The ADR set and PR must remain Draft until the exact T-R1 report, audited revision, and findings are supplied and reconciled.</limitation>
+    </task_audit>
+    <related_independent_qa id="G02-A" source="Draft PR #21" status="AVAILABLE_NOT_EQUIVALENT_TO_T-R1">
+      <reference>docs/qa/G02-A_WAVE3_RETEST_REPORT.md on qa/gpt02-wave3-retest</reference>
+      <finding id="DC-02" severity="HIGH" status="BLOCKED_NOT_VERIFIED">The report identifies inconsistent wording in docs/ERD.md: unresolved rejected access events may retain submitted checkpoint code with NULL checkpoint_id, while another statement unconditionally requires a registered checkpoint. This finding is separate from OD-01 through OD-10 and was not changed by this task.</finding>
+      <required_action>Manager/Owner must reconcile the documentation before access-event schema/API implementation.</required_action>
+      <other_findings>D-001, D-002, and DC-01 are reported CLOSED for the frozen Stage 0 Wave 2 integration/QA evidence; this report is not a substitute for T-R1.</other_findings>
+    </related_independent_qa>
+  </audit_reconciliation>
+
+  <open_owner_decisions>
+    <decision id="OD-01">Confirm active assignment cardinality and whether audit history is sufficient or a dedicated assignment-period entity is required.</decision>
+    <decision id="OD-02">Approve the three-key ordering detected_at DESC, ingested_at DESC, id DESC, or choose an ambiguity-return policy.</decision>
+    <decision id="OD-03">Approve global vs per-zone threshold policy and provide the numeric threshold; no value has been assumed.</decision>
+    <decision id="OD-04">Approve incident lifecycle vocabulary, transition matrix, role authority, and reopen requirements.</decision>
+    <decision id="OD-05">Approve zone-level representation and whether an incident may have an unknown/unspecified location.</decision>
+    <decision id="OD-06">Approve UTC storage and Asia/Jakarta presentation, source/ingestion timestamp distinction, and future clock policy.</decision>
+    <decision id="OD-07">Approve actor type/reference model, retention duration, archival/deletion process, and audit access roles.</decision>
+    <decision id="OD-08">Decide whether to promote this additional authentication/session proposal; select hash/session approach, security parameters, and login throttling policy.</decision>
+    <decision id="OD-09">Decide whether push/near-real-time is a v1 requirement; select REST polling, SSE, or WebSocket only after measurable need and synthetic workload are established.</decision>
+    <decision id="OD-10">Decide whether AI insight belongs in scope; deterministic-only vs optional generative mode; any generative activation requires additional privacy/security approval.</decision>
+    <decision id="GOV-01">Reconcile this ADR-0010..0019 set with the existing unmerged PR #3 ADR-0001..0009 draft set.</decision>
+    <decision id="GOV-02">Provide the definition of Track X and mapping if the column is expected to be populated.</decision>
+    <decision id="GOV-03">Provide HC-03, HC-06, and HC-12 if these are mandatory constraints, so the Manager/QA can evaluate them.</decision>
+    <decision id="AUDIT-01">Provide the exact T-R1 report and audited SHA to complete audit reconciliation.</decision>
+    <decision id="AUDIT-02">Reconcile DC-02 checkpoint wording with A06 separately before the access-event schema/API is authorized.</decision>
+  </open_owner_decisions>
+
+  <pull_request>
+    <target_branch>main</target_branch>
+    <head_branch>docs/adr-od-01-10</head_branch>
+    <required_state>DRAFT</required_state>
+    <merge_allowed>false</merge_allowed>
+    <reason>Reconciliation with T-R1 is pending; independent QA review and explicit Owner approval are not complete.</reason>
+    <url status="CREATED">https://github.com/its-reinold/UG-SafeTrack/pull/22</url>
+  </pull_request>
+
+  <qa_boundary>
+    <self_qa_verdict>NOT_ISSUED</self_qa_verdict>
+    <statement>GPT-01 performed documentation consistency checks only and does not issue an independent QA verdict. GPT-02 independent QA and Project Owner review remain separate gates.</statement>
+  </qa_boundary>
+
+  <scope_statement>
+    <implementation_authorized>false</implementation_authorized>
+    <baseline_documents_modified>false</baseline_documents_modified>
+    <business_routes_created>false</business_routes_created>
+    <orm_models_created>false</orm_models_created>
+    <migrations_created>false</migrations_created>
+    <feature_code_changed>false</feature_code_changed>
+    <main_merged>false</main_merged>
+    <final_completion_claim>false</final_completion_claim>
+  </scope_statement>
+
+  <report_commit_note>See the resulting Draft PR head SHA for the Git commit that contains this stage_report.xml file. The preceding ADR/index documentation commit is af3642b24f2281e3161e1cf5b2d890da2861d627.</report_commit_note>
+</stage_report>
