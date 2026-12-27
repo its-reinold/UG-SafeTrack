@@ -311,7 +311,7 @@
     <gpt_a_pr>https://github.com/its-reinold/UG-SafeTrack/pull/25</gpt_a_pr>
     <gpt_b_branch>qa/stage1-decision-verification-20261227</gpt_b_branch>
     <gpt_b_pr>https://github.com/its-reinold/UG-SafeTrack/pull/24</gpt_b_pr>
-    <gpt_b_commit_sha>TO_BE_SET_AFTER_REMOTE_WRITE</gpt_b_commit_sha>
+    <gpt_b_commit_sha>NOT_EMBEDDED_TO_AVOID_SELF_REFERENCE; use PR #24 head metadata for exact QA commit</gpt_b_commit_sha>
     <qa_scope_verdict>QA PASS for ADR identity, Owner approval integrity, D-001 through D-004 source inspection, and roadmap gate. DC-02 and overall Stage 01 remain BLOCKED.</qa_scope_verdict>
     <manager_actions>Obtain explicit Owner decisions; require GPT-A XML handoff; keep Stage 02 schema and migration implementation gated; do not merge either Draft PR on the basis of this QA report.</manager_actions>
   </GPT_C_HANDOFF>
