@@ -1,0 +1,457 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<owner_decision_register schema_version="1.0" project="UG-SafeTrack" repository="its-reinold/UG-SafeTrack" baseline_branch="integration/stage0-wave2" baseline_sha="1b17d5173879f0adb34ebde404c04ee044847bf6" status="CONSOLIDATED_PROPOSAL_REQUIRES_OWNER_REVIEW" decision_authority="Project Owner" prepared_on="2026-12-27">
+  <governance>
+    <purpose><![CDATA[Daftar keputusan terpusat untuk konsolidasi proposal PR #3 dan PR #22. Dokumen ini menjaga provenance, menyatukan alternatif yang berulang, dan memisahkan keputusan resmi SPEC dari proposal ekstensi. Dokumen ini tidak mengubah baseline dan tidak memberi otorisasi implementasi bisnis.]]></purpose>
+    <baseline_sources>
+      <source path="docs/SPEC.md" ref="1b17d5173879f0adb34ebde404c04ee044847bf6" sections="§2, §3, §4, §5, §6, §7, §10"/>
+      <source path="docs/ERD.md" ref="1b17d5173879f0adb34ebde404c04ee044847bf6" sections="§1 sampai §6"/>
+      <source path="docs/ARCHITECTURE.md" ref="1b17d5173879f0adb34ebde404c04ee044847bf6" sections="Approved five-layer model; Runtime baseline; Stage 0 exclusions"/>
+      <source path="docs/IMPLEMENTATION_ROADMAP.md" ref="1b17d5173879f0adb34ebde404c04ee044847bf6" sections="§1 sampai §5"/>
+    </baseline_sources>
+    <draft_sources>
+      <source pr="3" branch="docs/phase-01-adr-proposals" head="08cab522481a06b1d53acdfc3672f86bfa72cc40" status="OPEN_DRAFT" url="https://github.com/its-reinold/UG-SafeTrack/pull/3" adr_range="ADR-0001..ADR-0009"/>
+      <source pr="22" branch="docs/adr-od-01-10" head="30c9ccc19e5bd6ecff9fa98680a01505fcbc52c6" status="OPEN_DRAFT" url="https://github.com/its-reinold/UG-SafeTrack/pull/22" adr_range="ADR-0010..ADR-0019"/>
+      <source pr="21" branch="qa/gpt02-wave3-retest" head="217b39f13d0f70cbd7dcc86e41bffcbef8547363" status="OPEN_DRAFT" url="https://github.com/its-reinold/UG-SafeTrack/pull/21" evidence="G02-A DC-02 HIGH / BLOCKED / NOT_VERIFIED"/>
+    </draft_sources>
+    <authority_rule><![CDATA[Semua keputusan di bawah berstatus PROPOSED. Persetujuan hanya sah melalui bukti eksplisit Project Owner yang mencantumkan ID keputusan, keputusan ACCEPT/REVISE/REJECT, tanggal, dan referensi. Rekomendasi GPT-01/GPT Manager, draft PR, dan CI hijau bukan persetujuan.]]></authority_rule>
+  </governance>
+  <identifier_reconciliation>
+    <canonical_namespace><![CDATA[OD-01 sampai OD-09 dicadangkan tepat satu kali untuk sembilan open decisions pada SPEC baseline.]]></canonical_namespace>
+    <extension_namespace><![CDATA[Proposal autentikasi, kanal dashboard, dan AI dari PR #22 menggunakan EXT-OD-01, EXT-OD-02, dan EXT-OD-03. Remapping ini sendiri PROPOSED dan REQUIRES_OWNER_CONFIRMATION.]]></extension_namespace>
+    <legacy_alias source_pr="22" source_adr="ADR-0017" source_id="OD-08" canonical_id="EXT-OD-01" status="PROPOSED_REMAP"/>
+    <legacy_alias source_pr="22" source_adr="ADR-0018" source_id="OD-09" canonical_id="EXT-OD-02" status="PROPOSED_REMAP"/>
+    <legacy_alias source_pr="22" source_adr="ADR-0019" source_id="OD-10" canonical_id="EXT-OD-03" status="PROPOSED_REMAP"/>
+    <collision_rule><![CDATA[ID historis PR #22 dipertahankan hanya sebagai provenance alias. Alias tersebut tidak mengubah arti OD-08 dan OD-09 canonical yang telah dipakai SPEC baseline untuk idempotency/replay dan incident snapshot. Tidak ada proposal yang di-accept atau dihapus oleh remapping ini.]]></collision_rule>
+  </identifier_reconciliation>
+
+  <canonical_decisions count="9">
+    <decision id="OD-01" status="PROPOSED" owner_approval="REQUIRED">
+      <title>Tag assignment cardinality dan reassignment history</title>
+      <source_provenance>
+        <source pr="3" adr="ADR-0001" path="docs/adr/ADR-0001-tag-assignment-lifecycle.md" branch="docs/phase-01-adr-proposals"/>
+        <source pr="22" adr="ADR-0010" path="docs/adr/ADR-0010-tag-assignment-cardinality-and-history.md" branch="docs/adr-od-01-10"/>
+        <baseline path="docs/SPEC.md" section="§3 A01 notes; §6; §10"/>
+        <baseline path="docs/ERD.md" section="§1 sampai §5"/>
+      </source_provenance>
+      <problem_statement><![CDATA[Model baseline belum menentukan apakah satu tag dapat berpindah antar-personnel dan apakah satu personnel dapat memiliki beberapa tag aktif. Event access/tracking menyimpan tag_id dan personnel_id sehingga reassignment tidak boleh menulis ulang relasi historis.]]></problem_statement>
+      <alternatives>
+        <alternative id="A"><![CDATA[Current assignment pointer plus immutable audit history: tags.personnel_id menyimpan assignee saat ini; status ACTIVE/UNASSIGNED/RETIRED; setiap reassignment dicatat append-only dengan nilai lama/baru, actor, dan waktu. Kandidat invariant: satu tag hanya untuk satu personnel pada satu waktu dan satu personnel maksimal satu tag aktif.]]></alternative>
+        <alternative id="B"><![CDATA[Dedicated tag_assignments entity: satu baris per periode penugasan dengan assigned_at/unassigned_at; histori menjadi data domain yang dapat ditanya langsung, tetapi mengubah logical model 12 tabel dan membutuhkan revisi ERD/SPEC.]]></alternative>
+        <alternative id="C"><![CDATA[Multiple concurrent active tags per personnel: lebih fleksibel, tetapi menambah ambiguitas resolusi scan dan belum didukung kebutuhan baseline.]]></alternative>
+      </alternatives>
+      <technical_recommendation><![CDATA[Rekomendasi awal: Option A untuk prototipe pertama, dengan syarat Owner menyetujui kedua invariant cardinality. Jika timeline penugasan harus menjadi data domain independen atau retensi audit tidak memadai, pilih Option B sebelum migration. Status, constraint, dan lifecycle assignment belum dipilih secara normatif.]]></technical_recommendation>
+      <recommendation_rationale><![CDATA[Option A mempertahankan 12 entitas baseline serta lookup assignment saat ini yang sederhana; konsekuensinya histori bergantung pada audit. Option B lebih kuat untuk query temporal tetapi menambah entitas dan beban konsistensi.]]></recommendation_rationale>
+      <impacts>
+        <database><![CDATA[Option A memerlukan kandidat unique tag_uid dan partial uniqueness untuk satu tag ACTIVE per personnel, serta nilai status konsisten. Option B menambah tabel/periode dan aturan non-overlap. Semua constraint masih kandidat, bukan skema yang disetujui.]]></database>
+        <api_contract><![CDATA[Kontrak assign/unassign/reassign harus mengembalikan hasil deterministik, menolak konflik, dan tidak mengubah event lama. Payload tidak boleh mengandung identitas atau tag produksi.]]></api_contract>
+        <domain_service><![CDATA[Reassignment perlu transaksi atomik dan serialisasi perubahan pada tag/personnel. Scan diterima hanya jika assignment aktif konsisten pada waktu pemrosesan.]]></domain_service>
+        <frontend><![CDATA[Tampilkan status assignment aktif/tidak aktif dan histori yang memang tersimpan; jangan menyiratkan histori lengkap jika Option A dan retensi audit belum dipastikan.]]></frontend>
+        <testing><![CDATA[Uji race dua reassignment, satu personnel dengan dua tag aktif, tag tidak aktif saat scan, event lama tetap menunjuk personnel asal, dan audit nilai lama/baru.]]></testing>
+        <security_privacy><![CDATA[Reassignment tanpa izin dapat salah mengaitkan scan; perlu backend authorization dan audit. Gunakan data sintetis dan redaksi secrets.]]></security_privacy>
+      </impacts>
+      <implementation_dependency><![CDATA[Stage 02 untuk relasi/constraint; Stage 04 untuk registration dan reassignment; Stage 05/06 untuk validasi accepted access/tracking event.]]></implementation_dependency>
+      <decision_status>PROPOSED</decision_status>
+      <owner_approval_requirement><![CDATA[Owner harus memilih cardinality, apakah assignment ledger diperlukan, state lifecycle, dan apakah reassignment diizinkan ketika personnel berstatus INSIDE. Approval reference/date masih PENDING.]]></owner_approval_requirement>
+    </decision>
+
+    <decision id="OD-02" status="PROPOSED" owner_approval="REQUIRED">
+      <title>Deterministic tie-break untuk timestamp tracking yang sama</title>
+      <source_provenance>
+        <source pr="3" adr="ADR-0002" path="docs/adr/ADR-0002-tracking-timestamp-ambiguity.md"/>
+        <source pr="22" adr="ADR-0011" path="docs/adr/ADR-0011-tracking-t03-deterministic-tie-break.md"/>
+        <baseline path="docs/SPEC.md" section="T03; §4; §10"/>
+        <baseline path="docs/ERD.md" section="TRACKING_EVENTS; §4 sampai §5"/>
+      </source_provenance>
+      <problem_statement><![CDATA[T03 memerlukan hasil last-detected yang repeatable, tetapi SPEC melarang aplikasi memilih checkpoint pemenang ketika timestamp deteksi sama dan belum ada kebijakan urutan yang disetujui. Database insertion order atau UUID saja bukan bukti kronologi fisik.]]></problem_statement>
+      <alternatives>
+        <alternative id="A"><![CDATA[Server receipt/ingestion time sebagai tie-break kedua. Gunakan detected_at DESC lalu received_at atau ingested_at DESC; jika kandidat teratas masih seri, hasil AMBIGUOUS. PR #3 tidak memilih ID sebagai bukti kronologi.]]></alternative>
+        <alternative id="B"><![CDATA[Three-key technical ordering: detected_at DESC, ingested_at DESC, id DESC. ID menyelesaikan tie secara total dan repeatable tetapi hanya sebagai urutan teknis; tidak menunjukkan urutan pergerakan fisik.]]></alternative>
+        <alternative id="C"><![CDATA[Return AMBIGUOUS untuk setiap kandidat terbaru dengan detected_at sama, tanpa memakai receipt time sebagai pemenang. Paling konservatif, tetapi tidak memanfaatkan urutan ingestion yang tersedia.]]></alternative>
+        <alternative id="D"><![CDATA[Trusted monotonic producer sequence. Memerlukan identitas producer dan sequence semantics yang belum ditentukan oleh baseline/simulator.]]></alternative>
+      </alternatives>
+      <technical_recommendation><![CDATA[Jangan menentukan pemenang pada baseline. Pilihan konservatif adalah mempertahankan AMBIGUOUS sampai Owner memilih. Evaluasi Option A/B bila Owner menerima ingestion time server; Option B hanya dapat dipilih bila ID ditegaskan sebagai tie-break teknis murni, bukan kronologi nyata.]]></technical_recommendation>
+      <recommendation_rationale><![CDATA[Ini mempertahankan larangan SPEC untuk mengarang lokasi/urutan. Receipt time lebih bermakna daripada urutan row yang tidak dijamin; ID DESC membuat total order tetapi menambah keputusan teknis yang tidak menyatakan real-world chronology.]]></recommendation_rationale>
+      <impacts>
+        <database><![CDATA[Option A/B membutuhkan kolom ingestion server-generated, disebut received_at di PR #3 dan ingested_at di PR #22. Penamaan canonical perlu disepakati. Option B menggunakan primary key sebagai sort key terakhir.]]></database>
+        <api_contract><![CDATA[Response latest tracking perlu detected_at, freshness, dan status AMBIGUOUS beserta kandidat bila tidak ada pemenang unik. Jangan mengembalikan satu checkpoint diam-diam.]]></api_contract>
+        <domain_service><![CDATA[Query harus menggunakan seluruh sort key yang disetujui dalam urutan konsisten; tidak menggunakan tracking untuk mengubah access state.]]></domain_service>
+        <frontend><![CDATA[Labelkan sebagai last detected checkpoint, bukan current location. Tampilkan AMBIGUOUS tanpa mengangkat satu kandidat menjadi lokasi pasti.]]></frontend>
+        <testing><![CDATA[Uji timestamp berbeda, source timestamp sama dengan ingestion berbeda, tie pada ingestion teratas, konsistensi query berulang, dan invariant tracking tidak mengubah access state.]]></testing>
+        <security_privacy><![CDATA[Ingestion time wajib dibuat server/database, bukan dipercaya dari producer; timestamp source yang salah tidak boleh diartikan sebagai posisi fisik.]]></security_privacy>
+      </impacts>
+      <implementation_dependency><![CDATA[Stage 02 untuk event timestamp/kolom; Stage 06 untuk latest-tracking service dan T03 contract. Bergantung juga pada OD-06.]]></implementation_dependency>
+      <decision_status>PROPOSED</decision_status>
+      <owner_approval_requirement><![CDATA[Owner memilih receipt-time atau three-key ordering atau AMBIGUOUS; menetapkan nama field ingestion dan makna ID tie-break. Approval reference/date masih PENDING.]]></owner_approval_requirement>
+    </decision>
+
+    <decision id="OD-03" status="PROPOSED" owner_approval="REQUIRED">
+      <title>Tracking freshness threshold dan boundary T04/T06</title>
+      <source_provenance>
+        <source pr="3" adr="ADR-0003" path="docs/adr/ADR-0003-tracking-freshness-threshold.md"/>
+        <source pr="22" adr="ADR-0012" path="docs/adr/ADR-0012-tracking-staleness-threshold-policy.md"/>
+        <baseline path="docs/SPEC.md" section="T04; T06; §4; §10"/>
+        <baseline path="docs/ERD.md" section="§5"/>
+      </source_provenance>
+      <problem_statement><![CDATA[T04/T06 meminta indikator freshness dan STALE jika deteksi terakhir melewati threshold. Baseline tidak menetapkan angka, unit, atau apakah nilainya berbeda per zona/checkpoint.]]></problem_statement>
+      <alternatives>
+        <alternative id="A"><![CDATA[Satu global threshold yang dapat dikonfigurasi. PR #3 memberi 300 detik sebagai kandidat awal khusus demo sintetis, bukan nilai baseline.]]></alternative>
+        <alternative id="B"><![CDATA[Global threshold yang disetujui ditambah optional per-zone override; zona mewarisi global jika override tidak ada. PR #22 tidak menetapkan angka.]]></alternative>
+        <alternative id="C"><![CDATA[Threshold wajib per zona, tanpa nilai global; konfigurasi zona baru belum lengkap sampai disetel.]]></alternative>
+        <alternative id="D"><![CDATA[Tidak menggunakan label FRESH/STALE dan hanya menampilkan timestamp; menghindari asumsi angka tetapi tidak sepenuhnya memenuhi maksud label T04/T06.]]></alternative>
+      </alternatives>
+      <technical_recommendation><![CDATA[Rekomendasi konsolidasi: Option B jika Owner menghendaki fleksibilitas zona; jika tidak, Option A tanpa hard-coded numeric default. Nilai 300 detik adalah proposal historis PR #3 saja dan tidak boleh menjadi default tersembunyi. Jika threshold belum dikonfigurasi, perilakunya harus diputuskan Owner dan tidak boleh menambah status baru secara sepihak.]]></technical_recommendation>
+      <recommendation_rationale><![CDATA[Global default menghindari konfigurasi berlebih, optional override memungkinkan perbedaan yang memang disetujui. Menunda angka mencegah threshold demo dianggap sebagai standar keselamatan operasional.]]></recommendation_rationale>
+      <impacts>
+        <database><![CDATA[Global-only dapat disimpan sebagai konfigurasi; per-zone override memerlukan atribut/konfigurasi zona atau tabel konfigurasi. Tidak ada kolom atau nilai yang dipilih.]]></database>
+        <api_contract><![CDATA[Response perlu detected_at, age_seconds dan status freshness setelah vocabulary dan threshold disetujui. Kebijakan unset/missing threshold harus eksplisit.]]></api_contract>
+        <domain_service><![CDATA[Age memakai clock UTC yang tepercaya; boundary inclusive/exclusive, zona override precedence, dan perilaku nilai masa depan mengikuti keputusan OD-06/OD-03.]]></domain_service>
+        <frontend><![CDATA[Tampilkan waktu last detected dan freshness; jangan menyatakan posisi real-time. Jelaskan jika threshold belum dikonfigurasi sesuai keputusan Owner.]]></frontend>
+        <testing><![CDATA[Uji tepat pada boundary, di bawah/atas boundary, tidak ada event, override, threshold unset, dan injected clock. Nilai 300 detik hanya boleh diuji bila Owner memilihnya.]]></testing>
+        <security_privacy><![CDATA[Threshold terlalu longgar dapat menampilkan data usang sebagai fresh; perubahan konfigurasi harus terotorisasi/auditable. Tidak ada jaminan keselamatan.]]></security_privacy>
+      </impacts>
+      <implementation_dependency><![CDATA[Stage 06 freshness service dan dashboard status; berhubungan dengan OD-02/OD-06.]]></implementation_dependency>
+      <decision_status>PROPOSED</decision_status>
+      <owner_approval_requirement><![CDATA[Owner memilih global atau per-zone, numeric threshold dan unit, boundary tepat, siapa yang dapat mengubah, serta perilaku ketika tidak dikonfigurasi. Approval reference/date masih PENDING.]]></owner_approval_requirement>
+    </decision>
+
+    <decision id="OD-04" status="PROPOSED" owner_approval="REQUIRED">
+      <title>Incident lifecycle dan status transitions</title>
+      <source_provenance>
+        <source pr="3" adr="ADR-0004" path="docs/adr/ADR-0004-incident-lifecycle.md"/>
+        <source pr="22" adr="ADR-0013" path="docs/adr/ADR-0013-incident-lifecycle-and-reopen.md"/>
+        <baseline path="docs/SPEC.md" section="E01-E05; E-rule parameters; §10"/>
+        <baseline path="docs/ERD.md" section="INCIDENTS; §5"/>
+      </source_provenance>
+      <problem_statement><![CDATA[Status incident-level belum didefinisikan. Status personnel dalam incident (PENDING_CONFIRMATION, SAFE_CONFIRMED, EVACUATED, UNCONFIRMED) adalah dimensi berbeda dan tidak boleh mengendalikan lifecycle incident otomatis.]]></problem_statement>
+      <alternatives>
+        <alternative id="A"><![CDATA[Dua status OPEN dan CLOSED; transisi OPEN ke CLOSED; CLOSED terminal. Sederhana untuk prototipe dan menjadi rekomendasi PR #3.]]></alternative>
+        <alternative id="B"><![CDATA[Empat status OPEN, ACTIVE, RESOLVED, CLOSED; mendefinisikan tahap penanganan dan closure. Reopen dari RESOLVED atau CLOSED ke ACTIVE dengan hak khusus, alasan wajib, dan audit.]]></alternative>
+        <alternative id="C"><![CDATA[Free-form status; fleksibel tetapi tidak memberikan validasi state machine, pelaporan, dan pengujian yang andal.]]></alternative>
+      </alternatives>
+      <technical_recommendation><![CDATA[Pertahankan A sebagai pilihan paling sederhana bila tidak ada kebutuhan reopen/workflow bertahap. Pilih B hanya jika Owner mengonfirmasi perbedaan operasional OPEN/ACTIVE/RESOLVED/CLOSED dan aturan reopen. Tidak ada lifecycle yang dipilih oleh agen.]]></technical_recommendation>
+      <recommendation_rationale><![CDATA[Option A meminimalkan state dan permukaan kesalahan. Option B mengatasi kebutuhan reopen secara eksplisit namun menambah permission, reason, audit, dan transisi. Owner harus memutuskan apakah peningkatan kompleksitas itu diperlukan.]]></recommendation_rationale>
+      <impacts>
+        <database><![CDATA[Perlu domain status terbatas dan metadata audit/reason untuk perubahan/reopen; pilihan B mungkin memerlukan penyimpanan alasan serta riwayat transisi.]]></database>
+        <api_contract><![CDATA[Kontrak perubahan status harus menolak transisi ilegal dengan conflict result stabil; role dan reopen reason harus terdefinisi.]]></api_contract>
+        <domain_service><![CDATA[State machine backend mengatur allowed transitions; update status dan audit terjadi atomik. Status per-personnel tetap terpisah.]]></domain_service>
+        <frontend><![CDATA[Tampilkan status workflow administratif, bukan bukti orang aman. UI harus menawarkan aksi hanya untuk role yang disetujui dan meminta alasan reopen jika diperlukan.]]></frontend>
+        <testing><![CDATA[Uji status awal, setiap transisi sah/tidak sah, otorisasi, rollback saat audit gagal, alasan reopen, dan independensi status per-personnel.]]></testing>
+        <security_privacy><![CDATA[Close/reopen tanpa izin merusak histori. Gunakan authorization backend, audit append-only, synthetic data, dan disclaimer E05.]]></security_privacy>
+      </impacts>
+      <implementation_dependency><![CDATA[Stage 02 status model; Stage 07 incident service, permissions, UI dan audit.]]></implementation_dependency>
+      <decision_status>PROPOSED</decision_status>
+      <owner_approval_requirement><![CDATA[Owner memilih vocabulary, arti RESOLVED versus CLOSED, role tiap transisi, boleh/tidaknya reopen CLOSED, dan data reason/audit. Approval reference/date masih PENDING.]]></owner_approval_requirement>
+    </decision>
+
+    <decision id="OD-05" status="PROPOSED" owner_approval="REQUIRED">
+      <title>Incident location representation</title>
+      <source_provenance>
+        <source pr="3" adr="ADR-0005" path="docs/adr/ADR-0005-incident-location-granularity.md"/>
+        <source pr="22" adr="ADR-0014" path="docs/adr/ADR-0014-incident-location-representation.md"/>
+        <baseline path="docs/SPEC.md" section="E01; E-rule parameters; §10"/>
+        <baseline path="docs/ERD.md" section="INCIDENTS.location_zone_id; §5"/>
+      </source_provenance>
+      <problem_statement><![CDATA[Baseline menampilkan zone reference sebagai lokasi ilustratif, tetapi belum menetapkan apakah lokasi wajib, boleh UNKNOWN, atau perlu granularitas lain. Sistem dilarang menyimpan/menampilkan koordinat atau geometri tambang nyata.]]></problem_statement>
+      <alternatives>
+        <alternative id="A"><![CDATA[Required synthetic zone FK. Selaras dengan rekomendasi PR #3; incident creation selalu membutuhkan zone terdaftar.]]></alternative>
+        <alternative id="B"><![CDATA[Optional synthetic zone FK; NULL berarti UNKNOWN/unspecified yang ditampilkan eksplisit. Tidak boleh menebak zone dari tracking/checkpoint. Ini alternatif yang dieksplorasi PR #22.]]></alternative>
+        <alternative id="C"><![CDATA[Site-level, checkpoint-level, koordinat/geometri, atau free-form text. Lebih fleksibel/granular tetapi membawa kompleksitas, risiko klaim presisi, dan input tidak konsisten.]]></alternative>
+      </alternatives>
+      <technical_recommendation><![CDATA[Gunakan relasi zone sintetis sebagai satu-satunya representasi v1; Owner harus memilih apakah FK wajib atau nullable dengan UNKNOWN eksplisit. Jangan menambah koordinat, geospatial field, atau free text pada cakupan saat ini.]]></technical_recommendation>
+      <recommendation_rationale><![CDATA[Zone mempertahankan model relasional yang ada tanpa menyatakan lokasi fisik. Optionality adalah keputusan produk yang masih perlu Owner karena draft berbeda pada kasus lokasi tidak diketahui.]]></recommendation_rationale>
+      <impacts>
+        <database><![CDATA[Keputusan menentukan NOT NULL versus nullable pada incidents.location_zone_id. Non-null FK tetap mereferensikan zones; tidak ada skema yang diubah di PR ini.]]></database>
+        <api_contract><![CDATA[Validasi zone wajib atau optional; response perlu representasi UNKNOWN yang konsisten jika nullable disetujui. Checkpoint tracking tidak boleh menjadi fallback otomatis.]]></api_contract>
+        <domain_service><![CDATA[Incident creation memvalidasi zone aktif/terdaftar sesuai model site. Tidak melakukan inferensi lokasi dari event.]]></domain_service>
+        <frontend><![CDATA[Gunakan label illustrative zone atau UNKNOWN/unspecified. Hindari peta/geometri nyata atau tampilan yang mengesankan koordinat fisik.]]></frontend>
+        <testing><![CDATA[Uji valid zone, unknown/unspecified, invalid/inactive zone, reference lintas site, dan larangan fallback dari tracking.]]></testing>
+        <security_privacy><![CDATA[Hindari data lokasi operasional atau lokasi pekerja nyata; free text dan koordinat dapat membocorkan konteks sensitif dan memberi kepastian palsu.]]></security_privacy>
+      </impacts>
+      <implementation_dependency><![CDATA[Stage 02 incident schema; Stage 07 incident creation/API; laporan/dashboard yang memfilter incident location.]]></implementation_dependency>
+      <decision_status>PROPOSED</decision_status>
+      <owner_approval_requirement><![CDATA[Owner menyetujui zone-only, required/nullable, perilaku UNKNOWN, dan menegaskan bahwa koordinat/geospatial di luar scope. Approval reference/date masih PENDING.]]></owner_approval_requirement>
+    </decision>
+
+    <decision id="OD-06" status="PROPOSED" owner_approval="REQUIRED">
+      <title>Event timestamp ingestion dan UTC/timezone policy</title>
+      <source_provenance>
+        <source pr="3" adr="ADR-0006" path="docs/adr/ADR-0006-event-timestamp-policy.md"/>
+        <source pr="22" adr="ADR-0015" path="docs/adr/ADR-0015-event-timezone-and-utc-policy.md"/>
+        <baseline path="docs/SPEC.md" section="T03; T04; T06; E02; §10"/>
+        <baseline path="docs/ERD.md" section="timestamp fields; §5"/>
+        <baseline path="docs/ARCHITECTURE.md" section="future API ingestion boundary"/>
+      </source_provenance>
+      <problem_statement><![CDATA[Event ordering dan freshness membutuhkan instant yang tidak ambigu. Baseline belum menetapkan parsing offset, normalisasi UTC, source time, ingestion/receipt time, timezone tampilan, atau toleransi timestamp masa depan.]]></problem_statement>
+      <alternatives>
+        <alternative id="A"><![CDATA[Naive local timestamps; sederhana untuk satu zona tetapi ambigu lintas mesin dan tidak aman untuk urutan historis.]]></alternative>
+        <alternative id="B"><![CDATA[Timezone-aware UTC instant dengan source timestamp dan server-generated ingestion timestamp terpisah; tampilkan waktu lokal menggunakan timezone presentation yang disetujui. PR #22 mengusulkan Asia/Jakarta dan field ingested_at.]]></alternative>
+        <alternative id="C"><![CDATA[Server time only; mengurangi ketergantungan pada jam producer tetapi membuang source detection time yang diperlukan untuk makna deteksi.]]></alternative>
+      </alternatives>
+      <technical_recommendation><![CDATA[Recommend Option B: input harus timezone-aware, normalisasi ke UTC; simpan source time terpisah dari server-generated ingestion time; akses state memakai urutan server processing/receipt, tracking freshness memakai source detected_at tervalidasi; tampilan Asia/Jakarta dapat dipilih sebagai presentasi v1. Toleransi future clock tidak ditentukan.]]></technical_recommendation>
+      <recommendation_rationale><![CDATA[Option B menjaga instant yang tidak ambigu dan membedakan klaim waktu producer dari waktu penerimaan sistem. Istilah received_at pada PR #3 dan ingested_at pada PR #22 harus disatukan sebelum kontrak final.]]></recommendation_rationale>
+      <impacts>
+        <database><![CDATA[Kandidat tipe PostgreSQL TIMESTAMPTZ; field source timestamp dan server generated ingestion timestamp. Nama canonical dan skema tetap menunggu approval.]]></database>
+        <api_contract><![CDATA[Serialisasi RFC 3339/ISO 8601 dengan offset eksplisit; naive input ditolak atau diberi compatibility rule yang disetujui. Error clock skew ditentukan Owner.]]></api_contract>
+        <domain_service><![CDATA[Clock injection; access transitions diurutkan secara server-authoritative; tracking menggunakan source time setelah validasi dan ingestion time untuk urutan sekunder.]]></domain_service>
+        <frontend><![CDATA[Render waktu dalam Asia/Jakarta jika disetujui; jangan mengubah stored instant UTC; tampilkan timezone pada laporan yang relevan.]]></frontend>
+        <testing><![CDATA[Uji offset ekuivalen, parsing naive, conversion UTC/Asia-Jakarta, future timestamps, ordering access dan tracking, fixed clock, tanpa wall-clock sleep.]]></testing>
+        <security_privacy><![CDATA[Timestamp dari client dapat dimanipulasi; ingestion time harus trusted server-generated; jangan mengklaim clock/sensor accuracy atau physical chronology.]]></security_privacy>
+      </impacts>
+      <implementation_dependency><![CDATA[Stage 02 timestamp columns; Stage 05 access ordering; Stage 06 tracking order/freshness; Stage 07 snapshot/audit. Berhubungan dengan OD-02/OD-03/OD-09.]]></implementation_dependency>
+      <decision_status>PROPOSED</decision_status>
+      <owner_approval_requirement><![CDATA[Owner memilih UTC/timezone display, source plus ingestion model, naming, naive timestamp handling, dan future-clock policy/tolerance. Nilai 60 detik pada PR #3 tidak diterima sebagai default. Approval reference/date masih PENDING.]]></owner_approval_requirement>
+    </decision>
+
+    <decision id="OD-07" status="PROPOSED" owner_approval="REQUIRED">
+      <title>Audit actor identity dan retention</title>
+      <source_provenance>
+        <source pr="3" adr="ADR-0007" path="docs/adr/ADR-0007-audit-actor-and-retention.md"/>
+        <source pr="22" adr="ADR-0016" path="docs/adr/ADR-0016-audit-actor-and-retention-policy.md"/>
+        <baseline path="docs/SPEC.md" section="E04; §10"/>
+        <baseline path="docs/ERD.md" section="AUDIT_LOGS; §5"/>
+      </source_provenance>
+      <problem_statement><![CDATA[ERD hanya menunjukkan actor_user_id, sementara proses sistem tidak selalu memiliki user manusia. Retention belum ditentukan. NULL actor tanpa tipe sumber bersifat ambigu; service user dapat menyamarkan identitas sistem sebagai manusia.]]></problem_statement>
+      <alternatives>
+        <alternative id="A"><![CDATA[Nullable actor_user_id saja; sederhana tetapi NULL tidak membedakan system actor dari attribution yang hilang.]]></alternative>
+        <alternative id="B"><![CDATA[Explicit actor_type/kind USER atau SYSTEM dengan user reference opsional dan stable system source identifier.]]></alternative>
+        <alternative id="C"><![CDATA[Dedicated service-account user row; memakai FK yang ada tetapi berisiko mencampur identitas manusia dan mesin.]]></alternative>
+        <alternative id="R1"><![CDATA[No automatic purge selama prototipe sampai Owner menyetujui retention/archival schedule; ini rekomendasi PR #3.]]></alternative>
+        <alternative id="R2"><![CDATA[Retention schedule eksplisit menurut tujuan, archive terkontrol, disposal/legal-hold dan audit atas aksi retensi; tanpa nilai durasi yang ditebak.]]></alternative>
+      </alternatives>
+      <technical_recommendation><![CDATA[Recommend actor Option B. Untuk retensi, jangan aktifkan automatic purge sebelum Owner menetapkan jadwal; dokumenkan kebutuhan retensi dan prosedur archive/disposal sebelum kebijakan final. Tidak ada durasi numerik yang dipilih.]]></technical_recommendation>
+      <recommendation_rationale><![CDATA[Actor type yang eksplisit memberi atribusi USER/SYSTEM yang dapat divalidasi dan tidak mengarang user manusia. Purge dini menghilangkan jejak audit, tetapi retensi tanpa batas juga meningkatkan risiko exposure dan biaya; Owner harus memilih jadwal.]]></recommendation_rationale>
+      <impacts>
+        <database><![CDATA[Candidate actor_type dan actor_user_id nullable dengan consistency rule; system source identifier/action context. Retention memerlukan archive/disposal policy; tidak ada purge interval.]]></database>
+        <api_contract><![CDATA[Audit response perlu actor class/source, action, target, time, correlation ID bila tersedia; tidak ada API update/delete biasa. Akses/export dibatasi.]]></api_contract>
+        <domain_service><![CDATA[Audit write atomik dengan business transaction; allowlist details, redaksi secrets, append-only pada application layer.]]></domain_service>
+        <frontend><![CDATA[Bedakan system actor dan user actor secara jelas; tampilkan timestamp/action; batasi audit export menurut permission.]]></frontend>
+        <testing><![CDATA[Uji USER reference valid, SYSTEM source, actor missing, audit/business atomicity, no secrets, restricted update/delete, retention actions.]]></testing>
+        <security_privacy><![CDATA[Audit dapat membocorkan token/password/personal data; minimisasi dan redaksi wajib. Retensi terlalu lama/pendek memiliki risiko berbeda. Database owner tetap dapat mengubah data sehingga jangan mengklaim tamper-proof.]]></security_privacy>
+      </impacts>
+      <implementation_dependency><![CDATA[Stage 02 audit model; Stage 03 auth and actor mapping; Stage 04/05/07 audit producers; Stage 10 retention/security operations.]]></implementation_dependency>
+      <decision_status>PROPOSED</decision_status>
+      <owner_approval_requirement><![CDATA[Owner menyetujui actor type dan system source, event/fields wajib, retention duration, archive/disposal/legal hold, serta roles untuk read/export/archive/dispose. Approval reference/date masih PENDING.]]></owner_approval_requirement>
+    </decision>
+
+    <decision id="OD-08" status="PROPOSED" owner_approval="REQUIRED">
+      <title>Idempotency, replay protection, dan canonical event ordering</title>
+      <source_provenance>
+        <source pr="3" adr="ADR-0008" path="docs/adr/ADR-0008-event-idempotency-and-replay-protection.md"/>
+        <baseline path="docs/SPEC.md" section="§2; §3 A06; §4; §10"/>
+        <baseline path="docs/ERD.md" section="ACCESS_EVENTS; TRACKING_EVENTS; §5"/>
+        <conflict_note><![CDATA[PR #22 menggunakan alias OD-08 untuk autentikasi/session. Proposal itu diremap ke EXT-OD-01 dan tidak menggantikan keputusan resmi ini.]]></conflict_note>
+      </source_provenance>
+      <problem_statement><![CDATA[Retry jaringan atau replay simulator dapat membuat event ganda, duplikasi access transition, dan jumlah tracking yang berlebih. Rejected attempts juga harus dapat di-audit dan retry-nya idempotent.]]></problem_statement>
+      <alternatives>
+        <alternative id="A"><![CDATA[Ignore retries; tidak perlu metadata tetapi duplikasi event tidak dicegah.]]></alternative>
+        <alternative id="B"><![CDATA[Require Idempotency-Key dan canonical payload fingerprint, scoped by event source/type, dengan constraint uniqueness; payload sama mengembalikan hasil lama; key sama dengan payload berbeda ditolak sebagai conflict.]]></alternative>
+        <alternative id="C"><![CDATA[Infer duplicate berdasarkan isi event/time; berisiko menghapus dua event sah yang kebetulan sama.]]></alternative>
+      </alternatives>
+      <technical_recommendation><![CDATA[Recommend Option B. Terapkan pada accepted dan rejected access attempts serta event ingestion yang disepakati. Retain key setidaknya selama event history; simpan canonicalized fingerprint, bukan hash raw JSON yang sensitif terhadap urutan key.]]></technical_recommendation>
+      <recommendation_rationale><![CDATA[Idempotency key memberikan kontrak retry yang dapat diuji; fingerprint mendeteksi pemakaian ulang key dengan payload berbeda. Content/time inference tidak dapat membedakan retry dari dua scan sah.]]></recommendation_rationale>
+      <impacts>
+        <database><![CDATA[Event table atau shared ingestion ledger memerlukan source, event type, idempotency key, fingerprint, dan uniqueness scope. Lokasi penyimpanan perlu dipilih sebelum migration.]]></database>
+        <api_contract><![CDATA[Producer mengirim Idempotency-Key; retry identik mengembalikan event/result terdahulu; reuse key dengan body berbeda mengembalikan conflict code yang stabil.]]></api_contract>
+        <domain_service><![CDATA[Idempotency check, canonical validation, business transition, dan persistence harus atomic sehingga concurrent retry tidak menggandakan side effect.]]></domain_service>
+        <frontend><![CDATA[UI tidak membuat klaim tiap retry adalah scan baru; tampilkan hasil event canonical tanpa duplikasi.]]></frontend>
+        <testing><![CDATA[Uji sequential/concurrent identical retry, key reuse different payload, rejected unknown-tag retained once, key berbeda dianggap attempt terpisah, no repeated state mutation.]]></testing>
+        <security_privacy><![CDATA[Replay dapat memanipulasi event history; key/fingerprint tidak boleh menjadi token autentikasi; hindari menyimpan secrets dalam fingerprint context/log.]]></security_privacy>
+      </impacts>
+      <implementation_dependency><![CDATA[Stage 02 event persistence/ledger; Stage 05 access engine dan Stage 06 tracking ingestion. Depends on server-authoritative timestamp model OD-06 where ordering applies.]]></implementation_dependency>
+      <decision_status>PROPOSED</decision_status>
+      <owner_approval_requirement><![CDATA[Owner memilih key source/type scope, requiredness, fingerprint canonicalization contract, retention duration, duplicate response, dan retry/replay tests. Approval reference/date masih PENDING.]]></owner_approval_requirement>
+    </decision>
+
+    <decision id="OD-09" status="PROPOSED" owner_approval="REQUIRED">
+      <title>Incident snapshot point dan transaction isolation semantics</title>
+      <source_provenance>
+        <source pr="3" adr="ADR-0009" path="docs/adr/ADR-0009-incident-snapshot-isolation.md"/>
+        <baseline path="docs/SPEC.md" section="E02; §10"/>
+        <baseline path="docs/ERD.md" section="INCIDENTS; INCIDENT_PERSONNEL; §5"/>
+        <conflict_note><![CDATA[PR #22 menggunakan alias OD-09 untuk dashboard delivery channel. Proposal dashboard diremap ke EXT-OD-02; keputusan canonical ini tetap incident snapshot.]]></conflict_note>
+      </source_provenance>
+      <problem_statement><![CDATA[E02 harus mengambil personnel yang derived access state-nya INSIDE pada satu titik incident creation. Concurrent access events tidak boleh menghasilkan gabungan snapshot dari beberapa database view yang berbeda.]]></problem_statement>
+      <alternatives>
+        <alternative id="A"><![CDATA[READ COMMITTED per statement; query berbeda dapat melihat committed state yang berbeda sehingga snapshot berpotensi tercampur.]]></alternative>
+        <alternative id="B"><![CDATA[REPEATABLE READ transaction; satu PostgreSQL MVCC snapshot digunakan untuk seluruh pembacaan lalu incident dan snapshot rows ditulis atomik.]]></alternative>
+        <alternative id="C"><![CDATA[SERIALIZABLE transaction; memberi serializable behavior tetapi dapat memicu serialization failures dan memerlukan retry policy.]]></alternative>
+      </alternatives>
+      <technical_recommendation><![CDATA[Recommend Option B, subject to Owner approval: establish one repeatable-read snapshot before reading derived access state; record snapshot time; insert incident, incident_personnel rows, and required audit entries in the same unit of work.]]></technical_recommendation>
+      <recommendation_rationale><![CDATA[REPEATABLE READ menyediakan satu pandangan konsisten yang sesuai untuk snapshot baca multi-query dan lebih sederhana daripada SERIALIZABLE. READ COMMITTED tidak cukup menjamin satu view lintas statement.]]></recommendation_rationale>
+      <impacts>
+        <database><![CDATA[PostgreSQL isolation REPEATABLE READ; unique (incident_id, personnel_id); candidate snapshot timestamp; business and audit writes commit/rollback together.]]></database>
+        <api_contract><![CDATA[Incident creation response perlu menyatakan snapshot timestamp/semantics secara transparan; bukan konfirmasi kondisi fisik.]]></api_contract>
+        <domain_service><![CDATA[Isolation diatur sebelum query pertama; derive state dari accepted access events yang terlihat pada snapshot; commit seluruh rows bersama.]]></domain_service>
+        <frontend><![CDATA[Label sebagai application snapshot at time; tidak menyatakan keselamatan fisik atau kondisi setelah snapshot boundary.]]></frontend>
+        <testing><![CDATA[PostgreSQL concurrency test, event commit setelah snapshot tidak masuk, uniqueness, INSIDE/OUTSIDE membership, rollback jika sebagian insert/audit gagal.]]></testing>
+        <security_privacy><![CDATA[Snapshot memuat synthetic personnel state; akses harus role-scoped; jangan mengungkap data real-worker atau menyatakan physical safety.]]></security_privacy>
+      </impacts>
+      <implementation_dependency><![CDATA[Stage 02 transaction/schema foundation; Stage 07 emergency snapshot service; depends on OD-06 event ordering/time semantics and A07 access transaction behavior.]]></implementation_dependency>
+      <decision_status>PROPOSED</decision_status>
+      <owner_approval_requirement><![CDATA[Owner menyetujui point-in-time semantics, REPEATABLE READ versus alternatif, timestamp meaning, dan concurrency behavior. Approval reference/date masih PENDING.]]></owner_approval_requirement>
+    </decision>
+  </canonical_decisions>
+
+  <extension_decisions count="3" status="PROPOSED_REQUIRES_OWNER_CONFIRMATION">
+    <decision id="EXT-OD-01" status="PROPOSED" owner_approval="REQUIRED" legacy_source_id="OD-08" legacy_source_adr="ADR-0017">
+      <title>Password hashing, login protection, dan session strategy</title>
+      <source_provenance>
+        <source pr="22" adr="ADR-0017" path="docs/adr/ADR-0017-password-hashing-and-session-management.md" branch="docs/adr-od-01-10"/>
+        <baseline path="docs/ERD.md" section="USERS.password_hash"/>
+        <baseline path="docs/ARCHITECTURE.md" section="L2/L3 boundary"/>
+        <baseline path="docs/IMPLEMENTATION_ROADMAP.md" section="Stage 03"/>
+      </source_provenance>
+      <problem_statement><![CDATA[Charter/roadmap mengharapkan authentication, tetapi SPEC tidak menetapkan algoritma hash, session/token model, rate limit, TTL, atau cost parameter. Ini proposal tambahan, bukan OD canonical dari SPEC.]]></problem_statement>
+      <alternatives>
+        <alternative id="A"><![CDATA[Argon2id plus opaque server-side browser session; revocation langsung dan sederhana untuk browser-first app, dengan biaya server-side session store dan CSRF controls.]]></alternative>
+        <alternative id="B"><![CDATA[Argon2id plus access token and rotating refresh token; mendukung multi-client tetapi menambah lifecycle, rotation/reuse detection, revocation dan key management.]]></alternative>
+        <alternative id="C"><![CDATA[bcrypt with token approach; mature compatibility option, namun bukan pilihan utama untuk implementasi baru bila Argon2id tersedia.]]></alternative>
+      </alternatives>
+      <technical_recommendation><![CDATA[Recommend Argon2id untuk password hash baru dan opaque server-side sessions untuk browser-first v1. Gunakan throttling server-side dengan generic failure response. Tidak ada hash parameter, token TTL, rate limit atau lockout window yang ditetapkan.]]></technical_recommendation>
+      <recommendation_rationale><![CDATA[Browser-first prototype tidak membutuhkan complexity token/refresh kecuali ada client independen; Argon2id adalah pilihan awal yang diusulkan ADR sumber. Session cookie memerlukan CSRF, rotation, revocation dan secure cookie controls.]]></recommendation_rationale>
+      <impacts>
+        <database><![CDATA[Password-hash string versioned; server-side session/revocation storage mungkin diperlukan; Option B memerlukan refresh-token family storage.]]></database>
+        <api_contract><![CDATA[Login/logout/current-user contract, generic auth errors, CSRF behavior, session renewal/revocation; detail belum disetujui.]]></api_contract>
+        <domain_service><![CDATA[Hash/verify, session rotation, logout/account disable, privilege changes, throttling and revocation services.]]></domain_service>
+        <frontend><![CDATA[HttpOnly Secure SameSite cookie; token/session tidak di localStorage, URL atau analytics; UI logout yang benar.]]></frontend>
+        <testing><![CDATA[Hash verification/upgrades, CSRF, fixation, revocation, login abuse, enumeration resistance, refresh replay bila token dipilih.]]></testing>
+        <security_privacy><![CDATA[Credential/token leakage, session theft, replay and denial-of-service from aggressive lockout; all parameters require review.]]></security_privacy>
+      </impacts>
+      <implementation_dependency><![CDATA[Stage 03 authentication; conditional addition to formal Stage 01 gate requires Owner/Manager confirmation of extension namespace and scope.]]></implementation_dependency>
+      <decision_status>PROPOSED</decision_status>
+      <owner_approval_requirement><![CDATA[Owner mengonfirmasi remapping EXT-OD-01, hash algorithm, session/token model, parameters, rate-limit and recovery policy. Approval reference/date masih PENDING.]]></owner_approval_requirement>
+    </decision>
+
+    <decision id="EXT-OD-02" status="PROPOSED" owner_approval="REQUIRED" legacy_source_id="OD-09" legacy_source_adr="ADR-0018">
+      <title>Near-real-time dashboard delivery channel</title>
+      <source_provenance>
+        <source pr="22" adr="ADR-0018" path="docs/adr/ADR-0018-dashboard-near-real-time-delivery-channel.md" branch="docs/adr-od-01-10"/>
+        <baseline path="docs/ARCHITECTURE.md" section="L1/L2 interaction"/>
+        <baseline path="docs/IMPLEMENTATION_ROADMAP.md" section="Stage 08"/>
+      </source_provenance>
+      <problem_statement><![CDATA[Baseline memiliki dashboard data dari REST API tetapi tidak menetapkan kebutuhan near-real-time, latency objective, event rate atau concurrent client. Ini proposal transport tambahan.]]></problem_statement>
+      <alternatives>
+        <alternative id="A"><![CDATA[REST polling: menggunakan API biasa dan otorisasi yang sama; interval harus berdasar kebutuhan/workload yang disetujui.]]></alternative>
+        <alternative id="B"><![CDATA[Server-Sent Events: one-way server-to-browser stream; butuh stream authorization, reconnect, proxy/timeouts and fan-out control.]]></alternative>
+        <alternative id="C"><![CDATA[WebSocket: bidirectional; lebih kompleks dan memerlukan message-level authorization, heartbeat, reconnect, queue/backpressure.]]></alternative>
+      </alternatives>
+      <technical_recommendation><![CDATA[Recommend REST polling untuk v1 jika Owner tidak menyatakan target push; SSE dipertimbangkan bila kebutuhan one-way push dibuktikan; WebSocket hanya untuk interaksi bidirectional yang konkret. Tidak ada interval, SLA, atau concurrency target yang diasumsikan.]]></technical_recommendation>
+      <recommendation_rationale><![CDATA[Polling paling dekat dengan REST architecture baseline dan paling sederhana. Memilih SSE/WebSocket tanpa kebutuhan latency/workload menambah beban operasional tanpa bukti manfaat.]]></recommendation_rationale>
+      <impacts>
+        <database><![CDATA[Tidak mengubah schema inti; stream dapat membutuhkan cursor/event delivery support bila dipilih.]]></database>
+        <api_contract><![CDATA[Polling memakai read endpoints; SSE perlu event schema/reconnect cursor; WebSocket perlu message schemas and lifecycle contract.]]></api_contract>
+        <domain_service><![CDATA[Semua update berasal dari persisted authorized data; transport tidak boleh memproses side effects bisnis sendiri.]]></domain_service>
+        <frontend><![CDATA[Handle overlap, retry, cancellation, backoff, stale responses, reconnect, last-updated label.]]></frontend>
+        <testing><![CDATA[Polling overlap/retry/cancel/auth; SSE reconnect and permission changes; WebSocket message authorization/backpressure bila dipilih.]]></testing>
+        <security_privacy><![CDATA[Long-lived connections harus menghormati perubahan permission; payload hanya synthetic/authorized; jangan klaim guaranteed real-time.]]></security_privacy>
+      </impacts>
+      <implementation_dependency><![CDATA[Stage 08 dashboard. Basic REST polling may proceed only after Owner confirms that no near-real-time SLA/push requirement is in v1. SSE/WebSocket blocked until extension approval and workload/latency definition.]]></implementation_dependency>
+      <decision_status>PROPOSED</decision_status>
+      <owner_approval_requirement><![CDATA[Owner mengonfirmasi remapping EXT-OD-02, polling/SSE/WebSocket, latency/freshness requirement and synthetic workload. Approval reference/date masih PENDING.]]></owner_approval_requirement>
+    </decision>
+
+    <decision id="EXT-OD-03" status="PROPOSED" owner_approval="REQUIRED" legacy_source_id="OD-10" legacy_source_adr="ADR-0019">
+      <title>AI insight governance dan mode deterministik/generatif</title>
+      <source_provenance>
+        <source pr="22" adr="ADR-0019" path="docs/adr/ADR-0019-ai-insight-governance-and-mode.md" branch="docs/adr-od-01-10"/>
+        <baseline path="docs/ARCHITECTURE.md" section="future L3 responsibility"/>
+        <baseline path="docs/IMPLEMENTATION_ROADMAP.md" section="Stage 08"/>
+      </source_provenance>
+      <problem_statement><![CDATA[Baseline dashboard/reporting tidak menetapkan AI/ML/generative features. Setiap AI insight adalah scope extension dan tidak boleh dianggap kebutuhan yang sudah disetujui.]]></problem_statement>
+      <alternatives>
+        <alternative id="A"><![CDATA[Deterministic rule-based insight only; explainable, repeatable, no model-provider data transfer.]]></alternative>
+        <alternative id="B"><![CDATA[Deterministic baseline plus optional generative explanation, default OFF, explicitly Owner-enabled and human-reviewed.]]></alternative>
+        <alternative id="C"><![CDATA[Generative insight as default dashboard output; higher hallucination, privacy, prompt injection and agency risks.]]></alternative>
+      </alternatives>
+      <technical_recommendation><![CDATA[Recommend Option B only as an optional extension with deterministic rules authoritative and generative mode disabled by default. If Owner does not approve, use deterministic-only; no model may change state, authorize access, dispatch people or control equipment.]]></technical_recommendation>
+      <recommendation_rationale><![CDATA[This preserves reproducible outputs while permitting a separately gated portfolio demonstration. Optional generative output introduces provider, cost, privacy, prompt injection and overreliance risks.]]></recommendation_rationale>
+      <impacts>
+        <database><![CDATA[No additional business schema required for deterministic summaries; generative mode needs provenance/configuration/retention review, none selected.]]></database>
+        <api_contract><![CDATA[Generated output must be labelled advisory, traceable to synthetic aggregate inputs, validated and unable to invoke actions.]]></api_contract>
+        <domain_service><![CDATA[Deterministic rules remain authoritative; AI component, if approved, is isolated and has no state-changing authority.]]></domain_service>
+        <frontend><![CDATA[Label AI-generated content, include human review/uncertainty and underlying metrics/timestamps; do not present physical safety conclusions.]]></frontend>
+        <testing><![CDATA[Determinism; prompt injection; hallucination; privacy leakage; output validation; failure/cost controls; generative-disabled operation.]]></testing>
+        <security_privacy><![CDATA[No real employee, company-internal, credential, production telemetry or actual mine layout data to models; evaluate provider retention and data boundary.]]></security_privacy>
+      </impacts>
+      <implementation_dependency><![CDATA[Optional Stage 08 feature only; does not block core Stage 01 or core dashboard. Generative mode blocked until Owner enables it and separate privacy/security/quality review passes.]]></implementation_dependency>
+      <decision_status>PROPOSED</decision_status>
+      <owner_approval_requirement><![CDATA[Owner mengonfirmasi remapping EXT-OD-03, whether AI insight is in scope, mode, provider, data boundary, retention, cost and evaluation/rollback gates. Approval reference/date masih PENDING.]]></owner_approval_requirement>
+    </decision>
+  </extension_decisions>
+
+  <cross_cutting_proposals count="6" status="PROPOSED_REQUIRES_OWNER_CONFIRMATION">
+    <proposal id="CC-01" title="Backend package boundaries">
+      <source>PR #3 docs/PHASE_01_OWNER_DECISION_REVIEW.md; IMPLEMENTATION_ROADMAP Stage 01</source>
+      <proposal_text><![CDATA[Modular monolith. Kandidat package: core (configuration, error mapping, logging, security), api/v1 (routes, schemas, dependencies), services (business orchestration/transactions), repositories (queries), models (ORM/constraints), db (engine/session/metadata/migrations). Dependency direction API → services → repositories → ORM → PostgreSQL; repository tidak commit transaction dan tidak membuat HTTP response.]]></proposal_text>
+      <impact><![CDATA[Menentukan boundary module, dependency tests dan transaction ownership. Tidak mengizinkan microservices atau perubahan runtime pada task dokumentasi ini.]]></impact>
+      <dependency><![CDATA[Stage 01 architecture approval; Stage 02 onward implementation.]]></dependency>
+    </proposal>
+    <proposal id="CC-02" title="API versioning and error envelope">
+      <source>PR #3 docs/PHASE_01_OWNER_DECISION_REVIEW.md</source>
+      <proposal_text><![CDATA[Business endpoints memakai /api/v1; /health dan /ready tetap di luar prefix. Candidate error envelope: error.code, error.message, error.details, error.request_id. Tidak mengirim stack trace, SQL, credential, hostname internal atau raw driver messages.]]></proposal_text>
+      <impact><![CDATA[Kontrak status/error, response model, frontend error rendering dan contract tests.]]></impact>
+      <dependency><![CDATA[Stage 01 approval sebelum business endpoint contracts dan Stage 03 onward.]]></dependency>
+    </proposal>
+    <proposal id="CC-03" title="Pagination and stable ordering">
+      <source>PR #3 docs/PHASE_01_OWNER_DECISION_REVIEW.md</source>
+      <proposal_text><![CDATA[Candidate default page size 50, maximum 100, cursor/keyset pagination untuk append-only event history, immutable stable ordering key, next_cursor dan has_more. Numeric values and endpoint-specific ordering remain subject to Owner approval.]]></proposal_text>
+      <impact><![CDATA[API contract, indexes, query plans, frontend pagination dan consistency tests.]]></impact>
+      <dependency><![CDATA[Stage 01 API conventions; Stage 04-08 list/report endpoints.]]></dependency>
+    </proposal>
+    <proposal id="CC-04" title="Role and permission matrix">
+      <source>PR #3 docs/PHASE_01_OWNER_DECISION_REVIEW.md; IMPLEMENTATION_ROADMAP Stage 01</source>
+      <proposal_text><![CDATA[Four human roles: Administrator, Safety Officer, Supervisor, Viewer; simulator is a machine producer, not a human role. Existing draft proposes Administrator account/master-data management; Safety Officer incident actions; Supervisor limited read; Viewer aggregate-only; event producer is separately authenticated. Exact role × endpoint matrix must be approved.]]></proposal_text>
+      <impact><![CDATA[Backend authorization policy, data visibility, endpoints, audit and negative permission tests. Frontend hiding is never the authority.]]></impact>
+      <dependency><![CDATA[Stage 01 exit gate; Stage 03 auth/RBAC and all protected endpoints.]]></dependency>
+    </proposal>
+    <proposal id="CC-05" title="Transaction boundaries for A07 and E02">
+      <source>PR #3 docs/PHASE_01_OWNER_DECISION_REVIEW.md; ADR-0009</source>
+      <proposal_text><![CDATA[A07 candidate: lock personnel row, re-read last accepted event and insert accepted/rejected attempt atomically. E02 candidate: one approved isolation snapshot, write incident/snapshot/audit in same unit of work. Exact isolation/locking/retry semantics require Owner approval and PostgreSQL tests.]]></proposal_text>
+      <impact><![CDATA[Concurrency behavior, database lock strategy, service transactions, rollback, PostgreSQL integration tests.]]></impact>
+      <dependency><![CDATA[Stage 01 transaction design; Stage 05 access; Stage 07 incident snapshot.]]></dependency>
+    </proposal>
+    <proposal id="CC-06" title="Synthetic seed data and safety boundary">
+      <source>PR #3 docs/PHASE_01_OWNER_DECISION_REVIEW.md; SPEC §1; ROADMAP §1/§4</source>
+      <proposal_text><![CDATA[Automated fixtures use deterministic synthetic data. Optional demo seed is isolated to development/demo and idempotent. No default administrator password, real employee data, internal company information, real mine layouts, credentials or production RFID data.]]></proposal_text>
+      <impact><![CDATA[Seed scripts, fixture design, environment guards, privacy/security scanning and reproducibility tests.]]></impact>
+      <dependency><![CDATA[Stage 02 seed strategy and all test/demo data.]]></dependency>
+    </proposal>
+  </cross_cutting_proposals>
+
+  <consistency_findings>
+    <finding id="DC-02" severity="HIGH" status="BLOCKED_NOT_VERIFIED" owner_decision_required="true">
+      <title>Accepted/rejected access attempts and unresolved checkpoint reference</title>
+      <source_evidence>
+        <source path="docs/SPEC.md" section="§2 Access event; §3 A06" ref="1b17d5173879f0adb34ebde404c04ee044847bf6"/>
+        <source path="docs/ERD.md" section="ACCESS_EVENTS nullable checkpoint_id; §3/§4 constraints" ref="1b17d5173879f0adb34ebde404c04ee044847bf6"/>
+        <source pr="21" file="docs/qa/G02-A_WAVE3_RETEST_REPORT.md" head="217b39f13d0f70cbd7dcc86e41bffcbef8547363" url="https://github.com/its-reinold/UG-SafeTrack/pull/21"/>
+      </source_evidence>
+      <problem_statement><![CDATA[ERD ACCESS_EVENTS sudah menunjukkan checkpoint_id nullable untuk unresolved checkpoint dan submitted_checkpoint_code untuk data yang dikirim. Namun ERD section 4 item 2 menyatakan access event harus memiliki registered checkpoint tanpa pengecualian yang eksplisit. QA G02-A menandai ketidakkonsistenan tersebut HIGH / BLOCKED / NOT_VERIFIED. Tidak ada physical business schema/migration.]]></problem_statement>
+      <alternatives>
+        <alternative id="A"><![CDATA[Non-null checkpoint FK untuk semua access events. Constraint sederhana dan semua event selalu resolved; tetapi rejected scan dengan checkpoint tidak dikenal tidak dapat disimpan, bertentangan dengan A06 dan kebutuhan retained rejection.]]></alternative>
+        <alternative id="B"><![CDATA[Nullable checkpoint_id untuk unresolved rejected attempts, submitted_checkpoint_code dipertahankan. Accepted event wajib memiliki FK ke checkpoint terdaftar; rejected unresolved dapat memiliki checkpoint_id NULL dengan raw submitted code dan rejection reason. FK tetap memvalidasi setiap non-NULL checkpoint_id.]]></alternative>
+        <alternative id="C"><![CDATA[Pisahkan raw rejected attempt/inbox dari normalized access_events. Dapat mengisolasi payload mentah tetapi menambah entity/table, pipeline, retention dan query complexity.]]></alternative>
+      </alternatives>
+      <technical_recommendation><![CDATA[Recommend B untuk dipertimbangkan Owner karena paling langsung memenuhi A06 sambil mempertahankan FK untuk setiap checkpoint yang berhasil di-resolve. Ini hanya rekomendasi logical/API contract; tidak memilih atau mengimplementasikan CHECK, trigger, partial constraint, atau schema fisik.]]></technical_recommendation>
+      <recommendation_rationale><![CDATA[Non-null FK global akan menghilangkan bukti rejected attempts yang gagal resolve. Nullable FK plus submitted code mempertahankan fakta input dan tetap menjaga referential integrity untuk resolved references. Separate inbox adalah alternatif dengan isolasi lebih besar tetapi menambah model di luar baseline 12 tables.]]></recommendation_rationale>
+      <impacts>
+        <database><![CDATA[Option B: FK checkpoint_id → checkpoints tetap berlaku saat non-NULL; nullable untuk rejected unresolved; candidate conditional rule accepted implies checkpoint_id non-NULL; candidate validation raw submitted code/rejection reason untuk unresolved case. Active/registered semantics perlu domain validation atau constraint yang disetujui.]]></database>
+        <api_contract><![CDATA[Jika submitted checkpoint code gagal resolve, server harus mencatat rejected attempt dengan input sintetis, reason, dan checkpoint_id NULL; kontrak response/status harus ditentukan. Accepted result tidak boleh dibuat tanpa checkpoint terdaftar. Tracking T01 tetap harus menolak unknown checkpoint dan bukan bagian dari access-attempt retention rule ini.]]></api_contract>
+        <domain_service><![CDATA[Resolve checkpoint sebelum accepted transition; unresolved attempt dicatat rejected tanpa mengubah access state. Persist rejection and validation outcome atomik.]]></domain_service>
+        <frontend><![CDATA[Tampilkan rejected attempt sebagai rejected/unresolved, bukan seolah checkpoint valid. Jangan menampilkan raw code sebagai lokasi yang terkonfirmasi.]]></frontend>
+        <testing><![CDATA[Uji accepted + registered checkpoint; accepted + unknown checkpoint tidak mungkin; rejected + unknown checkpoint tersimpan dengan FK NULL/raw code/reason; rejected event tidak mengubah state; retention dan authorization diuji.]]></testing>
+        <security_privacy><![CDATA[Hanya synthetic submitted codes; validasi panjang/karakter dan redaksi; access to rejected records dibatasi dan diaudit. Raw payload tidak boleh menjadi tempat menyimpan secrets.]]></security_privacy>
+      </impacts>
+      <implementation_dependency><![CDATA[Memblokir keputusan physical access_events schema/migration, event-ingestion API contract, dan Stage 05 access engine sampai Owner memilih representasi serta ERD/SPEC revision disetujui.]]></implementation_dependency>
+      <owner_approval_requirement><![CDATA[Owner memilih B/A/C, rule accepted/rejected, nullability, raw code/reason retention, API response, dan constraint approach. DC-02 tidak boleh dinyatakan CLOSED hanya karena proposal ditulis. Approval reference/date masih PENDING.]]></owner_approval_requirement>
+    </finding>
+  </consistency_findings>
+
+  <limitations>
+    <item><![CDATA[Track X tidak didefinisikan dalam baseline/assignment yang ditinjau; tidak ada ADR diklasifikasikan ke Track X.]]></item>
+    <item><![CDATA[Referensi HC-03, HC-06, dan HC-12 tidak tersedia dalam dokumen baseline yang ditetapkan; tidak direka ulang.]]></item>
+    <item><![CDATA[T-R1 yang disebut di PR #22 tidak ditemukan sebagai handoff terverifikasi dalam paket sumber yang diberikan. Tidak ada klaim T-R1 PASS.]]></item>
+    <item><![CDATA[Working tree lokal tidak tersedia melalui GitHub connector. Status remote branch dan baseline diverifikasi; kebersihan working tree lokal tidak diklaim.]]></item>
+    <item><![CDATA[Dokumen Charter tidak diubah atau diasumsikan telah disetujui; source of truth pada assignment dibatasi ke SPEC, ERD, ARCHITECTURE dan IMPLEMENTATION_ROADMAP baseline.]]></item>
+  </limitations>
+</owner_decision_register>
