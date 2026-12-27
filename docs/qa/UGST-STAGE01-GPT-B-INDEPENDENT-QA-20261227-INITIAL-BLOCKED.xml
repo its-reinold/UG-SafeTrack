@@ -1,0 +1,256 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<UGST_AGENT_HANDOVER
+    directive_id="UGST-STAGE01-GPT-B-INDEPENDENT-QA-20261227"
+    project="UG-SafeTrack"
+    agent="GPT-B"
+    role="GPT-02 Independent QA Security and DevSecOps Engineer"
+    report_status="PARTIALLY_EXECUTED"
+    overall_verdict="BLOCKED"
+    generated_at="2026-12-27">
+  <EXECUTION_STATUS>
+    <status>PARTIALLY_EXECUTED</status>
+    <summary>Stage 0 D-001 through D-004 were independently inspected at the observed candidate SHA and corroborated with exact-head GitHub Actions evidence. Stage 01 ADR identity and DC-02 consolidation review remain blocked because the expected GPT-A handoff is absent and the expected branch currently resolves to the pre-existing Stage 0 integration SHA.</summary>
+    <no_full_rescan>true</no_full_rescan>
+    <production_files_modified>false</production_files_modified>
+    <local_test_execution>NOT_RUN; no local checkout/runtime execution was performed in this QA session.</local_test_execution>
+    <docker_local_runtime>NOT_RUN; CI-hosted Compose evidence is reported separately.</docker_local_runtime>
+  </EXECUTION_STATUS>
+
+  <REPOSITORY_AND_BASELINE>
+    <repository>its-reinold/UG-SafeTrack</repository>
+    <expected_gpt_a_branch>docs/stage1-decision-consolidation-20261227</expected_gpt_a_branch>
+    <observed_branch_exists>true</observed_branch_exists>
+    <observed_branch_sha>1b17d5173879f0adb34ebde404c04ee044847bf6</observed_branch_sha>
+    <observed_commit_title>docs(security): record Wave 2 regression and exact-head evidence</observed_commit_title>
+    <observed_commit_identity>Same SHA as PR #19 integration/stage0-wave2 final head; not evidence of a new GPT-A Stage 01 consolidation commit.</observed_commit_identity>
+    <historical_stage0_base>70d4623d64d6d7ee84b2776f351fd92897732547</historical_stage0_base>
+    <baseline_comparison>61 commits ahead, 0 behind; merge base equals historical Stage 0 baseline. This comparison is context only, not a full repository audit.</baseline_comparison>
+    <observed_gpt_a_draft_pr>NOT_FOUND_FOR_EXPECTED_BRANCH</observed_gpt_a_draft_pr>
+    <observed_gpt_a_xml_handover>NOT_PROVIDED_OR_FOUND_ON_EXPECTED_BRANCH</observed_gpt_a_xml_handover>
+  </REPOSITORY_AND_BASELINE>
+
+  <GPT_A_COMMIT_VERIFICATION>
+    <result>BLOCKED_DEPENDENCY</result>
+    <observed_ref_sha>1b17d5173879f0adb34ebde404c04ee044847bf6</observed_ref_sha>
+    <verified_as_gpt_a_final_commit>false</verified_as_gpt_a_final_commit>
+    <reason>The branch ref exists but resolves to the previously documented Stage 0 Wave 2 integration head. No GPT-A final execution report or matching Draft PR was available to bind the requested review to a new frozen Stage 01 artifact.</reason>
+    <required_handoff>GPT-A final commit SHA, Draft PR URL, and XML execution report.</required_handoff>
+  </GPT_A_COMMIT_VERIFICATION>
+
+  <ADR_IDENTITY_QA>
+    <result>BLOCKED_DEPENDENCY</result>
+    <scope>OD-01 through OD-09, canonical decision IDs, historical ADR references, extension identifiers, provenance, duplicate IDs, dependency mapping.</scope>
+    <observations>
+      <observation>At the observed candidate SHA, docs/adr/README.md and docs/SPEC.md retain OD-01 through OD-09 as the current SPEC open-decision register; the ADR index states all nine remain open.</observation>
+      <observation>The separate Draft PR #22 proposal index explicitly labels password/session and dashboard delivery as additional Manager proposals, not original SPEC decisions, but maps them to the same identifiers OD-08 and OD-09 used by the current SPEC for idempotency/replay and incident snapshot semantics. Explicitly calling them additional does not eliminate the canonical identifier collision.</observation>
+      <observation>The PR #22 index identifies OD-10 generative AI as a separate PROPOSED extension. No evidence of Owner acceptance was found in the reviewed proposal index.</observation>
+      <observation>The required GPT-A consolidated package is not present at the observed branch SHA, so its unique-ID register, historical ADR reconciliation, source provenance, and dependency mapping cannot be independently accepted.</observation>
+    </observations>
+    <finding_ref>ADR-ID-001</finding_ref>
+    <recommendation>Preserve the SPEC meaning of OD-08 and OD-09. Assign distinct extension/proposal identifiers to password/session, dashboard transport, and generative-AI proposals (for example MP-01 through MP-03), or obtain an explicit Manager/Owner-approved canonical mapping before consolidation. Do not silently overwrite historical ADR numbering.</recommendation>
+  </ADR_IDENTITY_QA>
+
+  <OWNER_APPROVAL_QA>
+    <result>NOT_VERIFIED_FOR_GPT_A_PACKAGE</result>
+    <observations>
+      <observation>The Stage 0 ADR index at the observed SHA says no ADR is accepted and all nine current SPEC decisions remain open.</observation>
+      <observation>The separate PR #22 ADR proposal index marks its ten entries PROPOSED and names Project Owner as sole decision authority.</observation>
+      <observation>No verifiable Owner approval reference, date, or explicit decision record was found in the inspected evidence.</observation>
+    </observations>
+    <policy>No proposal is treated as accepted, implemented policy, or authorization for business schema design.</policy>
+  </OWNER_APPROVAL_QA>
+
+  <DC02_QA>
+    <result>BLOCKED</result>
+    <severity>HIGH</severity>
+    <exact_commit_sha>1b17d5173879f0adb34ebde404c04ee044847bf6</exact_commit_sha>
+    <locations>
+      <location>docs/SPEC.md A06</location>
+      <location>docs/ERD.md ACCESS_EVENTS representation</location>
+      <location>docs/ERD.md section 3 access_events constraints</location>
+      <location>docs/ERD.md section 4 item 2</location>
+    </locations>
+    <expected>Rejected attempts must remain persistable when tag/personnel/checkpoint resolution fails; unresolved foreign keys may be null and submitted synthetic identifiers must be retained. The consolidated package must state the contradiction and alternatives without inventing a physical schema.</expected>
+    <actual>SPEC A06 requires retention of unknown-tag/personnel rejected attempts and raw submitted tag identity. ERD models nullable personnel_id, tag_id, and checkpoint_id plus submitted identifiers, but ERD section 4 item 2 separately states that every access event must reference a registered checkpoint. The checkpoint rule conflicts with unresolved rejected checkpoint persistence.</actual>
+    <reproduction>Read docs/SPEC.md A06, then compare docs/ERD.md ACCESS_EVENTS fields and section 3 with section 4 item 2 at the exact commit SHA.</reproduction>
+    <disposition>Historical DC-02 remains BLOCKED / NOT_VERIFIED. No physical nullability, FK, or schema rule is selected by this report.</disposition>
+    <required_resolution>Document alternatives; obtain explicit Owner decision; reconcile normative SPEC and ERD wording; then independently retest the resulting exact commit.</required_resolution>
+  </DC02_QA>
+
+  <STAGE0_D001_D004_RECONCILIATION>
+    <result>PASS_SOURCE_AND_EXACT_HEAD_CI</result>
+    <finding id="D-001" severity="HIGH" status="CLOSED">
+      <file>backend/Dockerfile</file>
+      <exact_commit_sha>1b17d5173879f0adb34ebde404c04ee044847bf6</exact_commit_sha>
+      <expected>Container runtime uses an unprivileged user.</expected>
+      <actual>Dockerfile creates system group/user app and sets USER app:app.</actual>
+      <reproduction>Fetch backend/Dockerfile at the exact SHA; inspect USER directive. Platform CI Compose runtime job also completed successfully.</reproduction>
+      <impact>Reduces container process privilege relative to root runtime.</impact>
+      <recommended_correction>No further change indicated by inspected evidence.</recommended_correction>
+      <retest>Recheck Dockerfile and runtime UID after any Dockerfile/base-image change.</retest>
+      <evidence>Source inspection PASS; CI run 49967207606 on exact SHA SUCCESS.</evidence>
+    </finding>
+    <finding id="D-002" severity="HIGH" status="CLOSED">
+      <file>backend/app/core/config.py; backend/app/db/session.py; backend/alembic.ini; backend/migrations/env.py; tests/test_platform_foundation.py</file>
+      <exact_commit_sha>1b17d5173879f0adb34ebde404c04ee044847bf6</exact_commit_sha>
+      <expected>DATABASE_URL is mandatory and validated; no credential-bearing fallback is committed; missing/invalid configuration fails safely; Alembic uses the validated configuration path.</expected>
+      <actual>Settings declares required SecretStr database_url, validates supported SQLAlchemy drivers, session obtains URL from get_settings(), Alembic ini has no URL, and migrations/env.py obtains the URL from get_settings(). Targeted tests assert missing URL raises ValidationError without echoing the secret and unsupported driver is rejected.</actual>
+      <reproduction>Inspect the listed files and test test_settings_require_database_url_without_echoing_secrets plus test_settings_mask_database_url_and_reject_unsupported_driver in tests/test_platform_foundation.py.</reproduction>
+      <impact>Prevents silent fallback to a committed development credential and centralizes URL validation.</impact>
+      <recommended_correction>No further change indicated by inspected evidence.</recommended_correction>
+      <retest>Retain missing/invalid URL tests and verify Alembic failure on missing DATABASE_URL after configuration changes.</retest>
+      <evidence>Source/test inspection PASS; Platform CI run 49967207606 on exact SHA SUCCESS, including backend quality and PostgreSQL test job.</evidence>
+    </finding>
+    <finding id="D-003" severity="HIGH" status="CLOSED">
+      <file>.gitignore</file>
+      <exact_commit_sha>1b17d5173879f0adb34ebde404c04ee044847bf6</exact_commit_sha>
+      <expected>.env and .env.* are ignored, while .env.example remains trackable.</expected>
+      <actual>Rules .env, .env.*, and !.env.example are present. Security CI Bandit/fixture job reports the .gitignore fixture validation step SUCCESS.</actual>
+      <reproduction>Inspect .gitignore at exact SHA and inspect run 49967207623 job 'Bandit Python static security analysis', step 'Validate clean and insecure Bandit fixtures and .gitignore'.</reproduction>
+      <impact>Reduces accidental staging of local environment secrets while preserving the example template.</impact>
+      <recommended_correction>No further change indicated by inspected evidence.</recommended_correction>
+      <retest>Retain fixture coverage whenever ignore rules change.</retest>
+      <evidence>Source inspection PASS; Security CI run 49967207623 on exact SHA SUCCESS.</evidence>
+    </finding>
+    <finding id="D-004" severity="HIGH" status="CLOSED">
+      <file>docker-compose.yml</file>
+      <exact_commit_sha>1b17d5173879f0adb34ebde404c04ee044847bf6</exact_commit_sha>
+      <expected>Backend and database host ports bind to 127.0.0.1 by default.</expected>
+      <actual>Backend port mapping uses 127.0.0.1 with APP_PORT default 8000; database mapping uses 127.0.0.1 with POSTGRES_PORT default 5432. Platform CI clean Compose startup, health/readiness, and teardown steps succeeded.</actual>
+      <reproduction>Inspect docker-compose.yml and run 49967207606 job 'Docker Compose clean startup and health checks'.</reproduction>
+      <impact>Restricts default published development ports to loopback rather than all host interfaces.</impact>
+      <recommended_correction>No further change indicated by inspected evidence.</recommended_correction>
+      <retest>Retest rendered Compose config and host binding after compose/environment changes.</retest>
+      <evidence>Source inspection PASS; CI run 49967207606 on exact SHA SUCCESS.</evidence>
+    </finding>
+  </STAGE0_D001_D004_RECONCILIATION>
+
+  <CI_EVIDENCE>
+    <run id="49967207606" name="UG-SafeTrack Platform Foundation CI" event="pull_request" status="completed" conclusion="success">
+      <exact_sha>1b17d5173879f0adb34ebde404c04ee044847bf6</exact_sha>
+      <jobs>Docker Compose clean startup and health checks: SUCCESS; Backend quality and PostgreSQL tests: SUCCESS.</jobs>
+    </run>
+    <run id="49967207623" name="UG-SafeTrack Security CI" event="pull_request" status="completed" conclusion="success">
+      <exact_sha>1b17d5173879f0adb34ebde404c04ee044847bf6</exact_sha>
+      <jobs>pip-audit: SUCCESS; Gitleaks: SUCCESS; Bandit: SUCCESS.</jobs>
+    </run>
+    <run id="50020131503" name="UG-SafeTrack GPT02 Independent QA" event="push" status="completed" conclusion="success">
+      <exact_sha>217b39f13d0f70cbd7dcc86e41bffcbef8547363</exact_sha>
+      <jobs>Five of five QA jobs SUCCESS: static/workflow integrity, SQLite unit/contract, PostgreSQL 17 integration, security fixtures, Docker Compose runtime smoke.</jobs>
+      <scope_note>PR #21 QA branch head; not GPT-A Stage 01 commit.</scope_note>
+    </run>
+    <run id="50020139642" name="UG-SafeTrack GPT02 Independent QA" event="pull_request" status="completed" conclusion="success">
+      <exact_sha>217b39f13d0f70cbd7dcc86e41bffcbef8547363</exact_sha>
+      <jobs>Five of five QA jobs SUCCESS: static/workflow integrity, SQLite unit/contract, PostgreSQL 17 integration, security fixtures, Docker Compose runtime smoke.</jobs>
+      <scope_note>PR #21 QA branch head; not GPT-A Stage 01 commit.</scope_note>
+    </run>
+    <run id="49160914652" name="Stage 0 CI" event="push" status="completed" conclusion="success">
+      <exact_sha>70d4623d64d6d7ee84b2776f351fd92897732547</exact_sha>
+      <scope_note>Historical main baseline only; not used as proof for the current candidate SHA.</scope_note>
+    </run>
+  </CI_EVIDENCE>
+
+  <TEST_EXECUTION>
+    <test id="T-D001" status="PASS">
+      <command>GET repository contents backend/Dockerfile at ref 1b17d5173879f0adb34ebde404c04ee044847bf6</command>
+      <result>USER app:app present; exact-head Compose CI job SUCCESS.</result>
+    </test>
+    <test id="T-D002" status="PASS">
+      <command>GET repository contents backend/app/core/config.py, backend/app/db/session.py, backend/alembic.ini, backend/migrations/env.py, tests/test_platform_foundation.py at ref 1b17d5173879f0adb34ebde404c04ee044847bf6</command>
+      <result>Required validated SecretStr URL, no fallback, Alembic settings path, and targeted missing/invalid URL tests present; exact-head backend CI job SUCCESS.</result>
+    </test>
+    <test id="T-D003" status="PASS">
+      <command>GET repository contents .gitignore at ref 1b17d5173879f0adb34ebde404c04ee044847bf6; inspect Security CI run 49967207623 jobs</command>
+      <result>.env, .env.*, !.env.example present; .gitignore fixture step SUCCESS.</result>
+    </test>
+    <test id="T-D004" status="PASS">
+      <command>GET repository contents docker-compose.yml at ref 1b17d5173879f0adb34ebde404c04ee044847bf6; inspect Platform CI run 49967207606 jobs</command>
+      <result>Both host bindings use 127.0.0.1 defaults; Compose startup, health/readiness and teardown steps SUCCESS.</result>
+    </test>
+    <test id="T-ADR-01" status="BLOCKED">
+      <command>GET expected branch ref and inspect docs/adr/README.md plus docs/SPEC.md at observed branch SHA</command>
+      <result>Expected GPT-A consolidation handoff is not present; observed branch SHA is prior Stage 0 integration head. ADR identity and historical reconciliation cannot be accepted.</result>
+    </test>
+    <test id="T-DC02" status="BLOCKED">
+      <command>Compare docs/SPEC.md A06 with docs/ERD.md ACCESS_EVENTS and section 4 item 2 at exact SHA</command>
+      <result>Contradiction reproduced; no Owner decision or normative reconciliation verified.</result>
+    </test>
+    <test id="T-LOCAL" status="NOT_RUN">
+      <command>Local pytest, Alembic, Docker Compose and workstation runtime commands</command>
+      <result>Not executed in this environment. No local PASS is claimed.</result>
+    </test>
+  </TEST_EXECUTION>
+
+  <DEFECT_REGISTER>
+    <finding id="ADR-ID-001" severity="HIGH" status="OPEN">
+      <file>PR #22 proposal index docs/adr/README.md; current docs/SPEC.md</file>
+      <exact_commit_sha>30c9ccc19e5bd6ecff9fa98680a01505fcbc52c6</exact_commit_sha>
+      <expected>Each canonical decision ID maps to one decision meaning. Current SPEC OD-08 and OD-09 must retain their source meanings.</expected>
+      <actual>Separate authentication/session and dashboard proposals reuse OD-08 and OD-09 identifiers already used by current SPEC for idempotency/replay and incident snapshot semantics. Their 'additional proposal' provenance is stated, but the identifier collision remains.</actual>
+      <reproduction>Compare the current SPEC OD-08/OD-09 register at SHA 1b17... with the PR #22 docs/adr/README.md proposal index at SHA 30c9....</reproduction>
+      <impact>Creates ambiguous decision references, dependency mapping, traceability, and potential schema/implementation gating errors.</impact>
+      <recommended_correction>Preserve SPEC OD-08/OD-09; assign non-colliding extension identifiers to authentication/session, dashboard delivery, and generative AI proposals, then reconcile ADR history explicitly.</recommended_correction>
+      <retest>Re-run unique-ID/provenance checks on the consolidated GPT-A exact head.</retest>
+      <current_status>OPEN; PR #22 is a separate unmerged proposal and not the observed GPT-A branch.</current_status>
+    </finding>
+    <finding id="DC02-001" severity="HIGH" status="BLOCKED">
+      <file>docs/SPEC.md A06; docs/ERD.md sections 3 and 4</file>
+      <exact_commit_sha>1b17d5173879f0adb34ebde404c04ee044847bf6</exact_commit_sha>
+      <expected>Unresolved rejected scans can persist with nullable resolved references and retained submitted raw identifiers; contradictory wording and alternatives must be documented pending Owner decision.</expected>
+      <actual>ERD permits nullable checkpoint_id for unresolved rejected scans but section 4 item 2 unconditionally requires a registered checkpoint for every access event.</actual>
+      <reproduction>Read the exact sections identified in DC02_QA.</reproduction>
+      <impact>Could force invalid rejection persistence rules or an unapproved physical schema choice.</impact>
+      <recommended_correction>Keep DC-02 blocked; document alternatives and wait for explicit Owner decision and normative SPEC/ERD reconciliation.</recommended_correction>
+      <retest>Review exact reconciled documentation and any later approved schema/migration separately.</retest>
+      <current_status>BLOCKED / NOT_VERIFIED.</current_status>
+    </finding>
+    <finding id="GPTA-HANDOFF-001" severity="HIGH" status="BLOCKED">
+      <file>Branch docs/stage1-decision-consolidation-20261227 and required GPT-A handoff artifacts</file>
+      <exact_commit_sha>1b17d5173879f0adb34ebde404c04ee044847bf6</exact_commit_sha>
+      <expected>Expected branch points to GPT-A final Stage 01 consolidation commit with matching Draft PR and XML report.</expected>
+      <actual>Branch points to the prior PR #19 Stage 0 integration head; no matching GPT-A Draft PR/XML handoff was found.</actual>
+      <reproduction>Fetch branch ref; compare observed commit identity and search open PRs for expected branch.</reproduction>
+      <impact>Reviewing this SHA as GPT-A final work would create false acceptance and violate exact-head policy.</impact>
+      <recommended_correction>GPT-A must publish its final commit SHA, Draft PR URL, and XML report; do not treat current observed SHA as final Stage 01 handoff.</recommended_correction>
+      <retest>Repeat branch/PR/SHA binding and targeted ADR/DC-02 review on the exact handed-off commit.</retest>
+      <current_status>BLOCKED_DEPENDENCY.</current_status>
+    </finding>
+  </DEFECT_REGISTER>
+
+  <BLOCKED_ITEMS>
+    <item id="B-01">GPT-A final commit/PR/XML handoff missing; ADR identity and consolidation verification blocked.</item>
+    <item id="B-02">OD-08/OD-09 canonical identifier collision between current SPEC decisions and additional proposal set remains open.</item>
+    <item id="B-03">DC-02 checkpoint reference contradiction remains HIGH / BLOCKED / NOT_VERIFIED pending Owner decision and normative reconciliation.</item>
+    <item id="B-04">Stage 02 backend core/database must not be approved while Stage 01 architecture and blocking Owner decisions remain unresolved.</item>
+    <item id="B-05">Local workstation pytest/Alembic/Docker execution not run; CI evidence must not be described as local verification.</item>
+  </BLOCKED_ITEMS>
+
+  <GOVERNANCE_CONFIRMATION>
+    <production_code_modified>false</production_code_modified>
+    <docs_adr_modified>false</docs_adr_modified>
+    <workflows_modified>false</workflows_modified>
+    <qa_scope_only>docs/qa/**</qa_scope_only>
+    <merge_performed>false</merge_performed>
+    <owner_approval_fabricated>false</owner_approval_fabricated>
+    <business_schema_authorized>false</business_schema_authorized>
+    <stage02_approval>NOT_APPROVED</stage02_approval>
+    <overall_stage01_verdict>BLOCKED</overall_stage01_verdict>
+    <stage0_scope_verdict>PASS_FOR_D001_TO_D004_SOURCE_AND_EXACT_HEAD_CI_EVIDENCE_ONLY</stage0_scope_verdict>
+  </GOVERNANCE_CONFIRMATION>
+
+  <QA_ARTIFACT>
+    <qa_branch>qa/stage1-decision-verification-20261227</qa_branch>
+    <qa_pull_request number="24" url="https://github.com/its-reinold/UG-SafeTrack/pull/24" state="OPEN" draft="true" merged="false"/>
+    <initial_report_commit_sha>eee83db0719dae843c5cb0e5444bcc5f1e91084e</initial_report_commit_sha>
+    <target_branch>docs/stage1-decision-consolidation-20261227</target_branch>
+    <target_branch_sha_at_pr_creation>1b17d5173879f0adb34ebde404c04ee044847bf6</target_branch_sha_at_pr_creation>
+    <qa_file>docs/qa/UGST-STAGE01-GPT-B-INDEPENDENT-QA-20261227.xml</qa_file>
+    <merge_status>NOT_MERGED</merge_status>
+  </QA_ARTIFACT>
+
+  <GPT_C_HANDOFF>
+    <status>PARTIAL_HANDOFF</status>
+    <summary>GPT-C may compile the verified Stage 0 D-001 to D-004 dispositions and the blocker register. GPT-C must preserve ADR-ID-001 as OPEN, DC02-001 as BLOCKED, and GPTA-HANDOFF-001 as BLOCKED. Do not report Stage 01 or Stage 02 as approved.</summary>
+    <required_next_input>GPT-A exact final commit SHA, Draft PR URL, and XML execution report.</required_next_input>
+  </GPT_C_HANDOFF>
+</UGST_AGENT_HANDOVER>
