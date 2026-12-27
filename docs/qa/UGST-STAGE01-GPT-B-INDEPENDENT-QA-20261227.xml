@@ -238,6 +238,16 @@
     <stage0_scope_verdict>PASS_FOR_D001_TO_D004_SOURCE_AND_EXACT_HEAD_CI_EVIDENCE_ONLY</stage0_scope_verdict>
   </GOVERNANCE_CONFIRMATION>
 
+  <QA_ARTIFACT>
+    <qa_branch>qa/stage1-decision-verification-20261227</qa_branch>
+    <qa_pull_request number="24" url="https://github.com/its-reinold/UG-SafeTrack/pull/24" state="OPEN" draft="true" merged="false"/>
+    <initial_report_commit_sha>eee83db0719dae843c5cb0e5444bcc5f1e91084e</initial_report_commit_sha>
+    <target_branch>docs/stage1-decision-consolidation-20261227</target_branch>
+    <target_branch_sha_at_pr_creation>1b17d5173879f0adb34ebde404c04ee044847bf6</target_branch_sha_at_pr_creation>
+    <qa_file>docs/qa/UGST-STAGE01-GPT-B-INDEPENDENT-QA-20261227.xml</qa_file>
+    <merge_status>NOT_MERGED</merge_status>
+  </QA_ARTIFACT>
+
   <GPT_C_HANDOFF>
     <status>PARTIAL_HANDOFF</status>
     <summary>GPT-C may compile the verified Stage 0 D-001 to D-004 dispositions and the blocker register. GPT-C must preserve ADR-ID-001 as OPEN, DC02-001 as BLOCKED, and GPTA-HANDOFF-001 as BLOCKED. Do not report Stage 01 or Stage 02 as approved.</summary>
