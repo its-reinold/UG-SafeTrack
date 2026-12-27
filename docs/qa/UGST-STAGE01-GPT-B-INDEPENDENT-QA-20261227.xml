@@ -202,7 +202,7 @@
       <result>D-001 through D-004 expected source controls are present. No local runtime claim is made.</result>
     </test>
     <test id="T07" area="Historical PR #21 SQLite suite" status="PASS_HISTORICAL_ONLY">
-      <command>GitHub Actions run 50020131503 and 50020139642; SQLite unit/contract job executed pytest -q.</command>
+      <command>bash scripts/qa/run_independent_suite.sh (GitHub Actions unit job in runs 50020131503 and 50020139642).</command>
       <result>85 passed, 3 deselected on exact QA SHA 217b39f13d0f70cbd7dcc86e41bffcbef8547363; not GPT-A SHA.</result>
     </test>
     <test id="T08" area="Historical PR #21 PostgreSQL integration" status="PASS_HISTORICAL_ONLY">
@@ -210,7 +210,7 @@
       <result>3 PostgreSQL-marked tests passed; full suite 88 passed on exact QA SHA 217b39f13d0f70cbd7dcc86e41bffcbef8547363; not GPT-A SHA.</result>
     </test>
     <test id="T09" area="Historical PR #21 static/security/Compose" status="PASS_HISTORICAL_ONLY">
-      <command>GitHub Actions run jobs: formatting, lint, mypy, Gitleaks/pip-audit/Bandit fixture and repository scans, docker compose config --quiet, docker compose up --build -d, runtime UID and loopback smoke, docker compose down --volumes --remove-orphans.</command>
+      <command>python -m ruff format --check backend tests scripts; python -m ruff check backend tests scripts; python -m mypy backend/app; python scripts/qa/check_actions_pinned.py; python scripts/security/validate_fixtures.py gitleaks; python scripts/security/run_gitleaks.py; python scripts/security/validate_fixtures.py pip-audit; python scripts/security/run_pip_audit.py; python scripts/security/validate_fixtures.py bandit; python scripts/security/validate_fixtures.py gitignore; python scripts/security/run_bandit.py; docker compose config --quiet; docker compose up --build -d; bash scripts/qa/verify_platform_runtime.sh; docker compose down --volumes --remove-orphans.</command>
       <result>All relevant jobs and steps completed successfully on exact QA SHA 217b39f13d0f70cbd7dcc86e41bffcbef8547363; not GPT-A SHA.</result>
     </test>
     <test id="T10" area="Exact GPT-A CI availability" status="NOT_VERIFIED">
