@@ -159,7 +159,7 @@
     <qa_branch>qa/stage1-decision-verification-followup-20261228</qa_branch>
     <qa_branch_base_sha>f60a3ac007a0d5391a25e1f34d494531fafd2630</qa_branch_base_sha>
     <qa_final_sha status="SELF_REFERENCE_OMITTED">Obtain exact final head SHA from new QA Draft PR metadata and completion handoff; self-commit SHA is intentionally not embedded in its own XML.</qa_final_sha>
-    <qa_pr status="PENDING_CREATION" number="PENDING">Target base: docs/stage1-decision-consolidation-20261227.</qa_pr>
+    <qa_pr status="OPEN_DRAFT" number="27" url="https://github.com/its-reinold/UG-SafeTrack/pull/27" head_sha_at_creation="a2fb90e540c0454ed1b6501e91f64e20d491167e">Base: docs/stage1-decision-consolidation-20261227 at GPT-A SHA f60a3ac007a0d5391a25e1f34d494531fafd2630; PR is open, Draft and unmerged.</qa_pr>
     <qa_report_path>docs/qa/UGST-STAGE01-GPT-B-FOLLOWUP-QA-20261228.xml</qa_report_path>
     <test_results>B01 PASS; B02 PASS; B03 PASS; B04 PASS; B05 PASS; B06 PASS; B07 PASS; B08 PASS; B09 NOT_VERIFIED; B10 PASS.</test_results>
     <findings>GPTA-REPORT-001 CLOSED; CI-EXACT-HEAD-001 NOT_VERIFIED; OWNER-DECISION-GATE-001 BLOCKED; DC02-OWNER-GATE-001 BLOCKED.</findings>
